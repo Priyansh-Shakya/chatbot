@@ -1,0 +1,22 @@
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/core/auth/AuthProvider";
+import { chatsRepo } from "../data/chatsRepository";
+
+export function useChats(limit = 20) {
+  const { userId } = useAuth();
+  return useInfiniteQuery({
+    queryKey: ["chats", userId, limit],
+    enabled: !!userId,
+    queryFn: ({ pageParam }) => chatsRepo.list(limit, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+}
+
+export function useCreateChat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: chatsRepo.create,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["chats"] }),
+  });
+}

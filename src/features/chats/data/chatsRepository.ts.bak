@@ -1,0 +1,8 @@
+import { api } from "@/core/api/client";
+import type { Page } from "@/core/api/types";
+import type { Chat, ChatCreate, ChatCreated } from "../domain/types";
+
+export const chatsRepo = {
+  list: (limit: number, cursor?: string) => api<Page<Chat>>("/chats", { query: { limit, cursor } }),
+  create: (body: ChatCreate) => api<ChatCreated>("/chats", { method: "POST", body }),
+};

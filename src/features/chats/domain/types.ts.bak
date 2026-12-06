@@ -1,0 +1,29 @@
+import type { ContentRating } from "@/core/api/types";
+import type { CharacterBrief } from "@/features/characters/domain/types";
+import type { PersonaSummary } from "@/features/personas/domain/types";
+
+export interface Chat {
+  id: string;
+  character: CharacterBrief;
+  persona: PersonaSummary;
+  title?: string | null;
+  mode: ContentRating;
+  pinned: boolean;
+  archived: boolean;
+  last_message_at?: string | null;
+  last_message_preview?: string | null;
+  message_count: number;
+  created_at: string;
+}
+
+export interface ChatCreate {
+  character_id: string;
+  persona_id: string;
+  mode?: ContentRating;
+}
+
+export interface ChatCreated {
+  chat: Chat;
+  /** The greeting turn. Typed properly when the chat screen is built. */
+  initial_turn: unknown;
+}

@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* ---- Theme tokens. A theme is just a set of values for these variables. ---- */
+:root,
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --canvas: #0e0f12;
+  --surface: #16181d;
+  --surface-2: #1e2128;
+  --line: #2a2e37;
+  --fg: #ececf1;
+  --muted: #9096a3;
+  --accent: #6ea8fe;
+  --accent-fg: #0b1020;
+  --danger: #f06a6a;
+}
+
+[data-theme="ember"] {
+  color-scheme: dark;
+  --canvas: #14100d;
+  --surface: #1d1713;
+  --surface-2: #271e18;
+  --line: #3a2c22;
+  --fg: #f4ebe2;
+  --muted: #a8957f;
+  --accent: #f0903a;
+  --accent-fg: #1a0e03;
+  --danger: #f06a6a;
+}
+
+[data-theme="crimson"] {
+  color-scheme: dark;
+  --canvas: #0b0708;
+  --surface: #150d0f;
+  --surface-2: #1f1215;
+  --line: #34191f;
+  --fg: #f6e9ea;
+  --muted: #b0868b;
+  --accent: #e0364f;
+  --accent-fg: #ffffff;
+  --danger: #ff7a7a;
+}
+
+[data-theme="daylight"] {
+  color-scheme: light;
+  --canvas: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f0efec;
+  --line: #e1dfda;
+  --fg: #1b1b1f;
+  --muted: #6b6b75;
+  --accent: #3563e9;
+  --accent-fg: #ffffff;
+  --danger: #d33a3a;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accentfg: var(--accent-fg);
+  --color-danger: var(--danger);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

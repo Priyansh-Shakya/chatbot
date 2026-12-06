@@ -1,0 +1,24 @@
+PATCH 02: chat screen
+
+NEW
+  src/core/api/sse.ts                                   SSE client (mock-aware)
+  src/features/chats/domain/turns.ts                    Turn/Message/stream event types
+  src/features/chats/presentation/useChatSession.ts     turns, streaming, regenerate, swipe
+  src/features/chats/presentation/chat/ChatView.tsx     screen + app bar
+  src/features/chats/presentation/chat/ChatMenu.tsx     3-dot menu (images, response length, rename, pin, archive, delete)
+  src/features/chats/presentation/chat/MessageList.tsx  bubbles, swipe arrows, regenerate
+  src/features/chats/presentation/chat/Composer.tsx     input, "@" write-as menu
+  src/features/chats/presentation/chat/cast.ts
+  src/mock/chatMock.ts, db.ts, stream.ts                mock turns + fake streaming
+
+REPLACED (old copy saved as .bak)
+  src/app/chats/[id]/page.tsx                           placeholder -> ChatView
+  src/app/AppShell.tsx                                  chat route hides top bar/bottom nav
+  src/features/chats/data/chatsRepository.ts            get/update/remove/turns/send/regenerate...
+  src/features/chats/domain/types.ts                    ChatSettings, ChatUpdate, typed initial_turn
+  src/features/chats/presentation/hooks.ts              useChat, useUpdateChat, useDeleteChat
+  src/features/characters/presentation/hooks.ts         useCharacter no longer fetches an empty id
+  src/mock/handler.ts, src/mock/seed.ts                 chat routes + settings
+  docs/openapi.yaml                                     adds ChatSettings (backend contract change)
+
+No new npm packages.

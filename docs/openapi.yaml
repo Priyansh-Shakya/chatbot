@@ -1,0 +1,1336 @@
+openapi: 3.1.0
+info: {title: Roleplay Chat API (working title), version: 0.1.0, description: 'Frontend talks only to this API. Bearer = Supabase JWT. snake_case JSON, UUID ids,
+    cursor pagination (limit, cursor -> items, next_cursor). Participant key = member uuid or "persona". Turn endpoints stream SSE (events: user_turn.saved, turn.started,
+    line.started, line.delta, line.completed, state.updated, image.queued, turn.completed, error); payloads are StreamEvent* schemas.'}
+servers: [{url: 'http://localhost:8000/api/v1'}]
+security:
+- {bearerAuth: []}
+paths:
+  /me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: Current user's profile
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Profile'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [Account]
+      operationId: updateMe
+      summary: Update profile and preferences
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ProfileUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Profile'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Account]
+      operationId: deleteMe
+      summary: Delete the account and all owned data
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /me/age-confirmation:
+    post:
+      tags: [Account]
+      operationId: confirmAdultAge
+      summary: Record that the user confirms they are an adult
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmed_adult]
+              properties: {confirmed_adult: {type: boolean, const: true}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Profile'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /me/usage:
+    get:
+      tags: [Account]
+      operationId: getMyUsage
+      summary: Current-period usage against plan limits
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Usage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /me/characters:
+    get:
+      tags: [Characters]
+      operationId: listMyCharacters
+      summary: Characters created by the current user (all visibilities and statuses)
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterPage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /me/favorites:
+    get:
+      tags: [Characters]
+      operationId: listMyFavorites
+      summary: Characters the current user has favorited
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterPage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /plans:
+    get:
+      tags: [Billing]
+      operationId: listPlans
+      summary: Available subscription plans and their limits
+      security: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Plan'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /me/subscription:
+    get:
+      tags: [Billing]
+      operationId: getMySubscription
+      summary: Current subscription (plan code `free` when none)
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Subscription'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /personas:
+    get:
+      tags: [Personas]
+      operationId: listPersonas
+      summary: The user's personas
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Persona'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Personas]
+      operationId: createPersona
+      summary: Create a persona
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/PersonaInput'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Persona'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /personas/{persona_id}:
+    parameters: [{$ref: '#/components/parameters/PersonaId'}]
+    get:
+      tags: [Personas]
+      operationId: getPersona
+      summary: Get a persona
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Persona'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [Personas]
+      operationId: updatePersona
+      summary: Update a persona
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/PersonaUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Persona'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Personas]
+      operationId: deletePersona
+      summary: Delete a persona
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /tags:
+    get:
+      tags: [Characters]
+      operationId: listTags
+      summary: Tags for filters and the character editor
+      security:
+      - {}
+      - {bearerAuth: []}
+      parameters:
+      - {name: kind, in: query, schema: {type: string}}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Tag'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /characters:
+    get:
+      tags: [Characters]
+      operationId: browseCharacters
+      summary: Browse and search public characters
+      security:
+      - {}
+      - {bearerAuth: []}
+      parameters:
+      - {name: q, in: query, schema: {type: string, maxLength: 100}}
+      - name: tag
+        in: query
+        style: form
+        explode: true
+        schema: {type: array, items: {type: string}}
+      - {name: rating, in: query, schema: {$ref: '#/components/schemas/ContentRating'}}
+      - name: sort
+        in: query
+        schema: {type: string, enum: [trending, popular, new], default: trending}
+      - {name: creator_id, in: query, schema: {$ref: '#/components/schemas/Uuid'}}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterPage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Characters]
+      operationId: createCharacter
+      summary: Create a character with its cast members
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterCreate'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterDetail'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /characters/{character_id}:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}]
+    get:
+      tags: [Characters]
+      operationId: getCharacter
+      summary: Character detail
+      security:
+      - {}
+      - {bearerAuth: []}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterDetail'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [Characters]
+      operationId: updateCharacter
+      summary: Update character fields (members and rules have their own endpoints)
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterDetail'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Characters]
+      operationId: deleteCharacter
+      summary: Delete a character
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /characters/{character_id}/favorite:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}]
+    put:
+      tags: [Characters]
+      operationId: favoriteCharacter
+      summary: Add to favorites (idempotent)
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+    delete:
+      tags: [Characters]
+      operationId: unfavoriteCharacter
+      summary: Remove from favorites (idempotent)
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /characters/{character_id}/members:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}]
+    post:
+      tags: [Characters]
+      operationId: addCharacterMember
+      summary: Add a cast member to a character
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterMemberInput'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterMember'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /characters/{character_id}/members/{member_id}:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}, {$ref: '#/components/parameters/MemberId'}]
+    patch:
+      tags: [Characters]
+      operationId: updateCharacterMember
+      summary: Update a cast member
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CharacterMemberUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CharacterMember'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Characters]
+      operationId: deleteCharacterMember
+      summary: Remove a cast member
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /characters/{character_id}/rules:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}]
+    get:
+      tags: [Rules]
+      operationId: listRules
+      summary: Rules of a character (creator only)
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Rule'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Rules]
+      operationId: createRule
+      summary: Create a rule (trigger plus effects)
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RuleInput'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Rule'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /characters/{character_id}/rules/{rule_id}:
+    parameters: [{$ref: '#/components/parameters/CharacterId'}, {$ref: '#/components/parameters/RuleId'}]
+    patch:
+      tags: [Rules]
+      operationId: updateRule
+      summary: Update a rule
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/RuleUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Rule'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Rules]
+      operationId: deleteRule
+      summary: Delete a rule
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /chats:
+    get:
+      tags: [Chats]
+      operationId: listChats
+      summary: The user's chats, most recent activity first
+      parameters:
+      - {name: archived, in: query, schema: {type: boolean, default: false}}
+      - {name: character_id, in: query, schema: {$ref: '#/components/schemas/Uuid'}}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ChatPage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Chats]
+      operationId: createChat
+      summary: Start a chat with a character as one of the user's personas
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ChatCreate'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ChatCreated'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [Chats]
+      operationId: getChat
+      summary: Chat metadata
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Chat'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [Chats]
+      operationId: updateChat
+      summary: Rename, pin or archive a chat
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ChatUpdate'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Chat'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Chats]
+      operationId: deleteChat
+      summary: Delete a chat
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /chats/{chat_id}/turns:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [Turns]
+      operationId: listTurns
+      summary: Chat history (selected variants only)
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TurnPage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Turns]
+      operationId: sendTurn
+      summary: Send the user's lines and stream the characters' reply
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SendTurnRequest'}}
+      responses:
+        '200':
+          content:
+            text/event-stream: {schema: {type: string}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/turns/{turn_id}:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/TurnId'}]
+    delete:
+      tags: [Turns]
+      operationId: rewindToBeforeTurn
+      summary: Delete this turn and every turn after it (rewind)
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /chats/{chat_id}/turns/{turn_id}/variants:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/TurnId'}]
+    get:
+      tags: [Turns]
+      operationId: listTurnVariants
+      summary: All swipe variants of a turn
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/TurnVariant'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/turns/{turn_id}/regenerate:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/TurnId'}]
+    post:
+      tags: [Turns]
+      operationId: regenerateTurn
+      summary: Generate a new variant of the latest AI turn (stream)
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          content:
+            text/event-stream: {schema: {type: string}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/turns/{turn_id}/selected-variant:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/TurnId'}]
+    put:
+      tags: [Turns]
+      operationId: selectTurnVariant
+      summary: Swipe to a different variant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id]
+              properties: {variant_id: {$ref: '#/components/schemas/Uuid'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Turn'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/messages/{message_id}:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/MessageId'}]
+    patch:
+      tags: [Turns]
+      operationId: editMessage
+      summary: Edit the text of one line
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties: {text: {type: string, minLength: 1, maxLength: 8000}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Message'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/state:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [Scene State]
+      operationId: getChatState
+      summary: Current scene state (the "scene card")
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ChatState'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [Scene State]
+      operationId: patchChatState
+      summary: Manually correct the scene state
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ChatStatePatch'}}
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ChatState'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/images:
+    parameters: [{$ref: '#/components/parameters/ChatId'}]
+    get:
+      tags: [Images]
+      operationId: listChatImages
+      summary: Gallery of scene images for this chat
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SceneImagePage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Images]
+      operationId: requestSceneImage
+      summary: Generate an image of the scene at a given turn
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SceneImageRequest'}}
+      responses:
+        '202':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SceneImage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /chats/{chat_id}/images/{image_id}:
+    parameters: [{$ref: '#/components/parameters/ChatId'}, {$ref: '#/components/parameters/ImageId'}]
+    get:
+      tags: [Images]
+      operationId: getSceneImage
+      summary: Poll an image's status
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SceneImage'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [Images]
+      operationId: deleteSceneImage
+      summary: Delete an image
+      responses: {'204': {description: OK}, default: {$ref: '#/components/responses/Error'}}
+  /assets:
+    post:
+      tags: [Assets]
+      operationId: createAssetUpload
+      summary: Reserve an asset and get a signed upload target
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, mime_type, size_bytes]
+              properties:
+                kind: {$ref: '#/components/schemas/AssetKind'}
+                mime_type: {type: string, enum: [image/png, image/jpeg, image/webp]}
+                size_bytes: {type: integer, minimum: 1, maximum: 10485760}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asset_id, upload]
+                properties:
+                  asset_id: {$ref: '#/components/schemas/Uuid'}
+                  upload:
+                    type: object
+                    required: [url, method, expires_at]
+                    properties:
+                      url: {type: string, format: uri}
+                      method: {type: string, enum: [PUT, POST]}
+                      headers: {type: object, additionalProperties: {type: string}}
+                      expires_at: {$ref: '#/components/schemas/Timestamp'}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /assets/{asset_id}/complete:
+    parameters:
+    - {name: asset_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    post:
+      tags: [Assets]
+      operationId: completeAssetUpload
+      summary: Confirm the upload finished and trigger the moderation scan
+      responses:
+        '200':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AssetRef'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+  /reports:
+    post:
+      tags: [Moderation]
+      operationId: createReport
+      summary: Report a character, line or image
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ReportCreate'}}
+      responses:
+        '201':
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Report'}}
+          description: OK
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  parameters:
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+    Cursor: {name: cursor, in: query, schema: {type: string}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, schema: {type: string, maxLength: 100}}
+    PersonaId: {name: persona_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    CharacterId: {name: character_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    MemberId: {name: member_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    RuleId: {name: rule_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    ChatId: {name: chat_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    TurnId: {name: turn_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    MessageId: {name: message_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+    ImageId: {name: image_id, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+  schemas:
+    Uuid: {type: string, format: uuid}
+    Timestamp: {type: string, format: date-time}
+    ContentRating: {type: string, enum: [general, mature]}
+    Visibility: {type: string, enum: [private, unlisted, public]}
+    CharacterStatus: {type: string, enum: [draft, pending_review, active, removed]}
+    Theme: {type: string, enum: [midnight, ember, crimson, daylight]}
+    TimeOfDay: {type: string, enum: [morning, afternoon, evening, night]}
+    AssetKind: {type: string, enum: [avatar, character_image, reference_sheet]}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, enum: [unauthorized, forbidden, age_confirmation_required, mature_mode_disabled, not_found, conflict, validation_error, moderation_blocked,
+            plan_limit_reached, rate_limited, provider_error, internal_error]}
+        message: {type: string}
+        details: {type: object, additionalProperties: true}
+    AssetRef:
+      type: object
+      required: [id, url, expires_at, moderation_status]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        url: {type: string, format: uri}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        width: {type: [integer, 'null']}
+        height: {type: [integer, 'null']}
+        mime_type: {type: string}
+        moderation_status: {type: string, enum: [pending, approved, rejected]}
+    UserSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        avatar:
+          oneOf: [{$ref: '#/components/schemas/AssetRef'}, {type: 'null'}]
+    Tag:
+      type: object
+      required: [slug, label, kind, is_adult]
+      properties: {slug: {type: string}, label: {type: string}, kind: {type: string}, is_adult: {type: boolean}}
+    Profile:
+      type: object
+      required: [id, name, theme, locale, adult_mode_enabled, plan_code, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        email: {type: string, format: email, readOnly: true}
+        theme: {$ref: '#/components/schemas/Theme'}
+        locale: {type: string}
+        adult_mode_enabled: {type: boolean}
+        age_confirmed_at:
+          oneOf: [{$ref: '#/components/schemas/Timestamp'}, {type: 'null'}]
+        plan_code: {type: string}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      properties: {name: {type: string, minLength: 1, maxLength: 60}, theme: {$ref: '#/components/schemas/Theme'}, locale: {type: string}, adult_mode_enabled: {type: boolean}}
+    PlanLimits:
+      type: object
+      additionalProperties: true
+      properties:
+        messages_per_day: {type: [integer, 'null']}
+        images_per_month: {type: [integer, 'null']}
+        characters_max: {type: [integer, 'null']}
+        max_context_tokens: {type: [integer, 'null']}
+        mature_mode: {type: boolean}
+        cloud_image_storage: {type: boolean}
+    Plan:
+      type: object
+      required: [code, name, limits]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        prices:
+          type: array
+          items:
+            type: object
+            required: [interval, amount, currency]
+            properties:
+              interval: {type: string, enum: [month, year]}
+              amount: {type: integer}
+              currency: {type: string}
+        limits: {$ref: '#/components/schemas/PlanLimits'}
+    Subscription:
+      type: object
+      required: [plan_code, status, cancel_at_period_end]
+      properties:
+        plan_code: {type: string}
+        status: {type: string, enum: [none, active, past_due, canceled]}
+        provider: {type: [string, 'null']}
+        current_period_end:
+          oneOf: [{$ref: '#/components/schemas/Timestamp'}, {type: 'null'}]
+        cancel_at_period_end: {type: boolean}
+    Meter:
+      type: object
+      required: [used]
+      properties:
+        used: {type: integer}
+        limit: {type: [integer, 'null']}
+    Usage:
+      type: object
+      required: [messages, images]
+      properties: {messages: {$ref: '#/components/schemas/Meter'}, images: {$ref: '#/components/schemas/Meter'}, messages_resets_at: {$ref: '#/components/schemas/Timestamp'},
+        images_resets_at: {$ref: '#/components/schemas/Timestamp'}}
+    PersonaSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        avatar:
+          oneOf: [{$ref: '#/components/schemas/AssetRef'}, {type: 'null'}]
+    Persona:
+      allOf:
+      - {$ref: '#/components/schemas/PersonaSummary'}
+      - type: object
+        required: [behavior, appearance, age, is_default, created_at, updated_at]
+        properties:
+          behavior: {type: string}
+          appearance: {type: string}
+          age: {type: integer, minimum: 18}
+          is_default: {type: boolean}
+          created_at: {$ref: '#/components/schemas/Timestamp'}
+          updated_at: {$ref: '#/components/schemas/Timestamp'}
+    PersonaInput:
+      type: object
+      required: [name, age]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        behavior: {type: string, maxLength: 4000}
+        appearance: {type: string, maxLength: 4000}
+        age: {type: integer, minimum: 18}
+        avatar_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        is_default: {type: boolean, default: false}
+    PersonaUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        behavior: {type: string, maxLength: 4000}
+        appearance: {type: string, maxLength: 4000}
+        age: {type: integer, minimum: 18}
+        avatar_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        is_default: {type: boolean}
+    CharacterBrief:
+      type: object
+      required: [id, name]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        image:
+          oneOf: [{$ref: '#/components/schemas/AssetRef'}, {type: 'null'}]
+    CharacterSummary:
+      allOf:
+      - {$ref: '#/components/schemas/CharacterBrief'}
+      - type: object
+        required: [tagline, content_rating, visibility, status, tags, creator, chat_count, favorite_count, is_favorite, created_at]
+        properties:
+          tagline: {type: string, maxLength: 200}
+          content_rating: {$ref: '#/components/schemas/ContentRating'}
+          visibility: {$ref: '#/components/schemas/Visibility'}
+          status: {$ref: '#/components/schemas/CharacterStatus'}
+          tags: {type: array, items: {$ref: '#/components/schemas/Tag'}}
+          creator: {$ref: '#/components/schemas/UserSummary'}
+          chat_count: {type: integer}
+          favorite_count: {type: integer}
+          is_favorite: {type: boolean}
+          created_at: {$ref: '#/components/schemas/Timestamp'}
+    CharacterMember:
+      type: object
+      required: [id, name, age, appearance, sort_order, present_at_start]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        avatar:
+          oneOf: [{$ref: '#/components/schemas/AssetRef'}, {type: 'null'}]
+        age: {type: integer, minimum: 18}
+        appearance: {type: string}
+        personality: {type: string}
+        behavior: {type: string}
+        sort_order: {type: integer}
+        present_at_start: {type: boolean}
+    CharacterMemberInput:
+      type: object
+      required: [name, age]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        personality: {type: string, maxLength: 4000}
+        behavior: {type: string, maxLength: 4000}
+        appearance: {type: string, maxLength: 4000}
+        age: {type: integer, minimum: 18}
+        avatar_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        sort_order: {type: integer, default: 0}
+        present_at_start: {type: boolean, default: true}
+    CharacterMemberUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        personality: {type: string, maxLength: 4000}
+        behavior: {type: string, maxLength: 4000}
+        appearance: {type: string, maxLength: 4000}
+        age: {type: integer, minimum: 18}
+        avatar_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        sort_order: {type: integer}
+        present_at_start: {type: boolean}
+    CharacterDetail:
+      allOf:
+      - {$ref: '#/components/schemas/CharacterSummary'}
+      - type: object
+        required: [scenario, greeting, members, is_owner, updated_at]
+        properties:
+          scenario: {type: string}
+          greeting: {type: string}
+          example_dialogue: {type: string}
+          members: {type: array, minItems: 1, items: {$ref: '#/components/schemas/CharacterMember'}}
+          is_owner: {type: boolean}
+          updated_at: {$ref: '#/components/schemas/Timestamp'}
+    CharacterCreate:
+      type: object
+      required: [name, tagline, scenario, greeting, content_rating, members]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        tagline: {type: string, maxLength: 200}
+        scenario: {type: string, maxLength: 8000}
+        greeting: {type: string, maxLength: 4000}
+        example_dialogue: {type: string, maxLength: 8000}
+        image_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        content_rating: {$ref: '#/components/schemas/ContentRating'}
+        visibility: {$ref: '#/components/schemas/Visibility'}
+        tag_slugs: {type: array, maxItems: 12, items: {type: string}}
+        members: {type: array, minItems: 1, maxItems: 12, items: {$ref: '#/components/schemas/CharacterMemberInput'}}
+    CharacterUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        tagline: {type: string, maxLength: 200}
+        scenario: {type: string, maxLength: 8000}
+        greeting: {type: string, maxLength: 4000}
+        example_dialogue: {type: string, maxLength: 8000}
+        image_asset_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        content_rating: {$ref: '#/components/schemas/ContentRating'}
+        visibility: {$ref: '#/components/schemas/Visibility'}
+        tag_slugs: {type: array, maxItems: 12, items: {type: string}}
+    CharacterPage:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/CharacterSummary'}}
+        next_cursor: {type: [string, 'null']}
+    Condition:
+      type: object
+      required: [path, op]
+      properties:
+        path: {type: string}
+        op: {type: string, enum: [eq, neq, gt, gte, lt, lte, contains, exists]}
+        value: {}
+    ParticipantRef:
+      type: object
+      required: [key]
+      properties: {key: {type: string}}
+    TriggerKeyword:
+      type: object
+      required: [type, keywords]
+      properties:
+        type: {type: string, const: keyword}
+        keywords: {type: array, minItems: 1, items: {type: string}}
+        match: {type: string, enum: [any, all], default: any}
+        scope: {type: string, enum: [user_message, recent_messages], default: recent_messages}
+        recent_n: {type: integer, minimum: 1, default: 4}
+        case_sensitive: {type: boolean, default: false}
+    TriggerStateCondition:
+      type: object
+      required: [type, conditions]
+      properties:
+        type: {type: string, const: state_condition}
+        conditions: {type: array, minItems: 1, items: {$ref: '#/components/schemas/Condition'}}
+        match: {type: string, enum: [any, all], default: all}
+    TriggerEveryMessage:
+      type: object
+      required: [type]
+      properties: {type: {type: string, const: every_message}}
+    TriggerEvent:
+      type: object
+      required: [type, name]
+      properties:
+        type: {type: string, const: event}
+        name: {type: string, enum: [chat_started, new_day, time_of_day_changed, member_entered, member_left]}
+    Trigger:
+      oneOf: [{$ref: '#/components/schemas/TriggerKeyword'}, {$ref: '#/components/schemas/TriggerStateCondition'}, {$ref: '#/components/schemas/TriggerEveryMessage'},
+        {$ref: '#/components/schemas/TriggerEvent'}]
+      discriminator: {propertyName: type, mapping: {keyword: '#/components/schemas/TriggerKeyword', state_condition: '#/components/schemas/TriggerStateCondition',
+          every_message: '#/components/schemas/TriggerEveryMessage', event: '#/components/schemas/TriggerEvent'}}
+    EffectInjectText:
+      type: object
+      required: [type, text]
+      properties:
+        type: {type: string, const: inject_text}
+        text: {type: string, maxLength: 2000}
+        placement: {type: string, enum: [world_info, author_note], default: world_info}
+    EffectModifyVariable:
+      type: object
+      required: [type, key, operation, value]
+      properties:
+        type: {type: string, const: modify_variable}
+        key: {type: string}
+        operation: {type: string, enum: [set, add, subtract]}
+        value: {}
+    EffectGiveItem:
+      type: object
+      required: [type, item]
+      properties: {type: {type: string, const: give_item}, item: {type: string}, quantity: {type: integer, minimum: 1, default: 1}, holder: {$ref: '#/components/schemas/ParticipantRef'}}
+    EffectTakeItem:
+      type: object
+      required: [type, item]
+      properties: {type: {type: string, const: take_item}, item: {type: string}, quantity: {type: integer, minimum: 1, default: 1}, holder: {$ref: '#/components/schemas/ParticipantRef'}}
+    EffectAdvanceClock:
+      type: object
+      required: [type]
+      properties: {type: {type: string, const: advance_clock}, time_slots: {type: integer, minimum: 0, default: 0}, days: {type: integer, minimum: 0, default: 0}}
+    EffectSetPresence:
+      type: object
+      required: [type, member_id, present]
+      properties: {type: {type: string, const: set_presence}, member_id: {$ref: '#/components/schemas/Uuid'}, present: {type: boolean}}
+    EffectAddCommitment:
+      type: object
+      required: [type, kind, text]
+      properties:
+        type: {type: string, const: add_commitment}
+        kind: {type: string, enum: [task, promise]}
+        text: {type: string, maxLength: 500}
+        from: {$ref: '#/components/schemas/ParticipantRef'}
+        to: {$ref: '#/components/schemas/ParticipantRef'}
+    Effect:
+      oneOf: [{$ref: '#/components/schemas/EffectInjectText'}, {$ref: '#/components/schemas/EffectModifyVariable'}, {$ref: '#/components/schemas/EffectGiveItem'},
+        {$ref: '#/components/schemas/EffectTakeItem'}, {$ref: '#/components/schemas/EffectAdvanceClock'}, {$ref: '#/components/schemas/EffectSetPresence'}, {$ref: '#/components/schemas/EffectAddCommitment'}]
+      discriminator:
+        propertyName: type
+        mapping:
+          inject_text: '#/components/schemas/EffectInjectText'
+          modify_variable: '#/components/schemas/EffectModifyVariable'
+          give_item: '#/components/schemas/EffectGiveItem'
+          take_item: '#/components/schemas/EffectTakeItem'
+          advance_clock: '#/components/schemas/EffectAdvanceClock'
+          set_presence: '#/components/schemas/EffectSetPresence'
+          add_commitment: '#/components/schemas/EffectAddCommitment'
+    RuleInput:
+      type: object
+      required: [name, trigger, effects]
+      properties:
+        name: {type: string, maxLength: 80}
+        enabled: {type: boolean, default: true}
+        priority: {type: integer, default: 0}
+        once_per_chat: {type: boolean, default: false}
+        cooldown_messages: {type: integer, minimum: 0, default: 0}
+        trigger: {$ref: '#/components/schemas/Trigger'}
+        effects: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/Effect'}}
+    RuleUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string, maxLength: 80}
+        enabled: {type: boolean}
+        priority: {type: integer}
+        once_per_chat: {type: boolean}
+        cooldown_messages: {type: integer, minimum: 0}
+        trigger: {$ref: '#/components/schemas/Trigger'}
+        effects: {type: array, minItems: 1, maxItems: 10, items: {$ref: '#/components/schemas/Effect'}}
+    Rule:
+      allOf:
+      - {$ref: '#/components/schemas/RuleInput'}
+      - type: object
+        required: [id, created_at, updated_at]
+        properties: {id: {$ref: '#/components/schemas/Uuid'}, created_at: {$ref: '#/components/schemas/Timestamp'}, updated_at: {$ref: '#/components/schemas/Timestamp'}}
+    Chat:
+      type: object
+      required: [id, character, persona, mode, pinned, archived, message_count, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        character: {$ref: '#/components/schemas/CharacterBrief'}
+        persona: {$ref: '#/components/schemas/PersonaSummary'}
+        title: {type: [string, 'null']}
+        mode: {$ref: '#/components/schemas/ContentRating'}
+        settings: {$ref: '#/components/schemas/ChatSettings'}
+        pinned: {type: boolean}
+        archived: {type: boolean}
+        last_message_at:
+          oneOf: [{$ref: '#/components/schemas/Timestamp'}, {type: 'null'}]
+        last_message_preview: {type: [string, 'null'], maxLength: 200}
+        message_count: {type: integer}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    ChatPage:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Chat'}}
+        next_cursor: {type: [string, 'null']}
+    ChatCreate:
+      type: object
+      required: [character_id, persona_id]
+      properties: {character_id: {$ref: '#/components/schemas/Uuid'}, persona_id: {$ref: '#/components/schemas/Uuid'}, mode: {$ref: '#/components/schemas/ContentRating'}}
+    ChatCreated:
+      type: object
+      required: [chat, initial_turn]
+      properties: {chat: {$ref: '#/components/schemas/Chat'}, initial_turn: {$ref: '#/components/schemas/Turn'}}
+    ChatSettings:
+      type: object
+      description: Per-chat preferences. PATCH accepts a partial object. The server applies response_length when generating and images_enabled when deciding to queue scene images.
+      properties:
+        images_enabled: {type: boolean, default: true}
+        response_length: {type: string, enum: [short, long, adaptive], default: adaptive}
+    ChatUpdate:
+      type: object
+      minProperties: 1
+      properties: {title: {type: string, maxLength: 120}, pinned: {type: boolean}, archived: {type: boolean}, settings: {$ref: '#/components/schemas/ChatSettings'}}
+    Speaker:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [persona, member, narrator, npc]}
+        member_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+        name: {type: string}
+    Message:
+      type: object
+      required: [id, speaker, author, text, visibility, position, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        speaker: {$ref: '#/components/schemas/Speaker'}
+        author: {type: string, enum: [user, ai]}
+        text: {type: string}
+        visibility: {type: string, enum: [public, whisper, hidden]}
+        audience: {type: array, items: {type: string}}
+        edited: {type: boolean, default: false}
+        position: {type: integer}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    TurnVariant:
+      type: object
+      required: [id, index, is_selected, messages, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        index: {type: integer, minimum: 1}
+        is_selected: {type: boolean}
+        messages: {type: array, items: {$ref: '#/components/schemas/Message'}}
+        model: {type: [string, 'null']}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    Turn:
+      type: object
+      required: [id, chat_id, position, initiated_by, variant_count, selected_variant, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        chat_id: {$ref: '#/components/schemas/Uuid'}
+        position: {type: integer}
+        initiated_by: {type: string, enum: [user, ai, system]}
+        variant_count: {type: integer, minimum: 1}
+        selected_variant: {$ref: '#/components/schemas/TurnVariant'}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    TurnPage:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Turn'}}
+        next_cursor: {type: [string, 'null']}
+    UserLineInput:
+      type: object
+      required: [text]
+      properties:
+        speaker: {$ref: '#/components/schemas/Speaker'}
+        text: {type: string, minLength: 1, maxLength: 8000}
+        visibility: {type: string, enum: [public, whisper, hidden], default: public}
+        audience: {type: array, items: {type: string}}
+    SendTurnRequest:
+      type: object
+      properties:
+        lines: {type: array, maxItems: 20, default: [], items: {$ref: '#/components/schemas/UserLineInput'}}
+        respond: {type: boolean, default: true}
+        request_image: {type: boolean, default: false}
+    Clothes:
+      type: object
+      properties:
+        top: {type: [string, 'null']}
+        bottom: {type: [string, 'null']}
+        underwear: {type: array, items: {type: string}}
+        extras: {type: array, items: {type: string}}
+    ParticipantState:
+      type: object
+      properties:
+        present: {type: boolean}
+        location: {type: [string, 'null']}
+        clothes: {$ref: '#/components/schemas/Clothes'}
+        mood: {type: [string, 'null']}
+    Clock:
+      type: object
+      required: [day, time_of_day]
+      properties: {day: {type: integer, minimum: 1}, time_of_day: {$ref: '#/components/schemas/TimeOfDay'}}
+    Relationship:
+      type: object
+      required: [from, to, label]
+      properties:
+        from: {type: string}
+        to: {type: string}
+        label: {type: string}
+        score: {type: [integer, 'null'], minimum: -100, maximum: 100}
+    InventoryItem:
+      type: object
+      required: [name, quantity, holder]
+      properties: {name: {type: string}, quantity: {type: integer, minimum: 1}, holder: {type: string}}
+    Commitment:
+      type: object
+      required: [id, kind, text, status]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        kind: {type: string, enum: [task, promise]}
+        text: {type: string}
+        from: {type: [string, 'null']}
+        to: {type: [string, 'null']}
+        status: {type: string, enum: [open, done, expired]}
+        due: {type: [string, 'null']}
+        source_message_id:
+          oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
+    ChatState:
+      type: object
+      required: [schema_version, participants]
+      properties:
+        schema_version: {type: integer}
+        location: {type: [string, 'null']}
+        clock:
+          oneOf: [{$ref: '#/components/schemas/Clock'}, {type: 'null'}]
+        participants: {type: object, additionalProperties: {$ref: '#/components/schemas/ParticipantState'}}
+        relationships: {type: array, items: {$ref: '#/components/schemas/Relationship'}}
+        inventory: {type: array, items: {$ref: '#/components/schemas/InventoryItem'}}
+        commitments: {type: array, items: {$ref: '#/components/schemas/Commitment'}}
+        variables: {type: object, additionalProperties: true}
+        fired_rule_ids: {type: array, items: {$ref: '#/components/schemas/Uuid'}}
+    ChatStatePatch:
+      type: object
+      properties:
+        location: {type: [string, 'null']}
+        clock:
+          oneOf: [{$ref: '#/components/schemas/Clock'}, {type: 'null'}]
+        participants:
+          type: object
+          additionalProperties:
+            oneOf: [{$ref: '#/components/schemas/ParticipantState'}, {type: 'null'}]
+        relationships: {type: array, items: {$ref: '#/components/schemas/Relationship'}}
+        inventory: {type: array, items: {$ref: '#/components/schemas/InventoryItem'}}
+        commitments: {type: array, items: {$ref: '#/components/schemas/Commitment'}}
+        variables: {type: object, additionalProperties: true}
+    SceneImageRequest:
+      type: object
+      required: [turn_id]
+      properties:
+        turn_id: {$ref: '#/components/schemas/Uuid'}
+        member_ids: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/Uuid'}}
+        include_persona: {type: boolean, default: false}
+    SceneImage:
+      type: object
+      required: [id, chat_id, turn_id, status, rating, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        chat_id: {$ref: '#/components/schemas/Uuid'}
+        turn_id: {$ref: '#/components/schemas/Uuid'}
+        status: {type: string, enum: [queued, generating, done, failed]}
+        rating: {$ref: '#/components/schemas/ContentRating'}
+        asset:
+          oneOf: [{$ref: '#/components/schemas/AssetRef'}, {type: 'null'}]
+        persisted: {type: boolean}
+        member_ids: {type: array, items: {$ref: '#/components/schemas/Uuid'}}
+        error_code: {type: [string, 'null']}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    SceneImagePage:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/SceneImage'}}
+        next_cursor: {type: [string, 'null']}
+    ReportCreate:
+      type: object
+      required: [target_type, target_id, reason]
+      properties:
+        target_type: {type: string, enum: [character, message, scene_image, user]}
+        target_id: {$ref: '#/components/schemas/Uuid'}
+        reason: {type: string, enum: [minor_depiction, real_person, non_consensual, illegal, harassment, spam, other]}
+        details: {type: string, maxLength: 2000}
+    Report:
+      type: object
+      required: [id, status, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        status: {type: string, enum: [received, reviewing, actioned, dismissed]}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    StreamEventUserTurnSaved:
+      type: object
+      required: [turn]
+      properties: {turn: {$ref: '#/components/schemas/Turn'}}
+    StreamEventTurnStarted:
+      type: object
+      required: [turn_id, variant_id, variant_index]
+      properties: {turn_id: {$ref: '#/components/schemas/Uuid'}, variant_id: {$ref: '#/components/schemas/Uuid'}, variant_index: {type: integer}}
+    StreamEventLineStarted:
+      type: object
+      required: [message_id, speaker, visibility]
+      properties:
+        message_id: {$ref: '#/components/schemas/Uuid'}
+        speaker: {$ref: '#/components/schemas/Speaker'}
+        visibility: {type: string, enum: [public, whisper, hidden]}
+        audience: {type: array, items: {type: string}}
+    StreamEventLineDelta:
+      type: object
+      required: [message_id, text]
+      properties: {message_id: {$ref: '#/components/schemas/Uuid'}, text: {type: string}}
+    StreamEventLineCompleted:
+      type: object
+      required: [message_id, text]
+      properties: {message_id: {$ref: '#/components/schemas/Uuid'}, text: {type: string}}
+    StreamEventStateUpdated:
+      type: object
+      required: [state]
+      properties: {state: {$ref: '#/components/schemas/ChatState'}}
+    StreamEventImageQueued:
+      type: object
+      required: [image]
+      properties: {image: {$ref: '#/components/schemas/SceneImage'}}
+    StreamEventTurnCompleted:
+      type: object
+      required: [turn]
+      properties: {turn: {$ref: '#/components/schemas/Turn'}, usage: {$ref: '#/components/schemas/Usage'}}
+    StreamEventError:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string}, message: {type: string}}
