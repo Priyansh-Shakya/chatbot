@@ -1,0 +1,22 @@
+# Next.js / Node
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+next-env.d.ts
+
+# Python / FastAPI
+**/venv/
+**/.venv/
+**/__pycache__/
+*.py[cod]
+
+# Environment & Secrets
+**/.env
+**/.env*.local
+
+# Local notes, archives & stray files
+**/.pnotes
+**/.obsidian/
+*.zip
+e:*
