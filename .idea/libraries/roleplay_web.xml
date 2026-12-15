@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="roleplay-web">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/roleplay-web.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

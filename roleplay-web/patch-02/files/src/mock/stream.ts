@@ -1,1 +1,0 @@
-export { mockStream } from "./chatMock";

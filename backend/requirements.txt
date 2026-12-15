@@ -1,0 +1,7 @@
+uvicorn
+fastapi
+pydantic
+asyncpg
+httpx
+python-jose
+email-validator

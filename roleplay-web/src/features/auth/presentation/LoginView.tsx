@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { env } from "@/core/config/env";
 import { errorMessage } from "@/core/api/client";
 import { useAuth } from "@/core/auth/AuthProvider";
-import { getSupabase, isSupabaseConfigured } from "@/core/auth/supabase";
+import { isSupabaseConfigured } from "@/core/auth/supabase";
 import { Button } from "@/core/ui/button";
 import { Field, Input } from "@/core/ui/form";
 import { cn } from "@/core/utils/cn";
@@ -19,7 +19,7 @@ function safeNext(value: string | null): string {
 export function LoginView() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
-  const { session, signInMock } = useAuth();
+  const { session, signIn, signUp, signInMock } = useAuth();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,32 +37,18 @@ export function LoginView() {
     setError(null);
     setNotice(null);
     try {
-      const auth = getSupabase().auth;
       if (mode === "in") {
-        const { error: err } = await auth.signInWithPassword({ email, password });
-        if (err) throw err;
+        await signIn(email, password);
       } else {
-        const { data, error: err } = await auth.signUp({ email, password });
-        if (err) throw err;
-        if (!data.session) setNotice("Check your email to confirm your account, then sign in.");
+        const { needsConfirmation } = await signUp(email, password);
+        if (needsConfirmation) {
+          setNotice("Check your email to confirm your account, then sign in.");
+        }
       }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function google() {
-    setError(null);
-    try {
-      const { error: err } = await getSupabase().auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}${next}` },
-      });
-      if (err) throw err;
-    } catch (err) {
-      setError(errorMessage(err));
     }
   }
 
@@ -83,8 +69,6 @@ export function LoginView() {
               Continue as demo user
             </Button>
           </div>
-        ) : !isSupabaseConfigured() ? (
-          <p className="text-sm text-danger">Sign-in isn't configured. Set the Supabase variables in .env.local.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 rounded-xl bg-surface2 p-1 text-sm">
@@ -120,10 +104,6 @@ export function LoginView() {
                 {busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
               </Button>
             </form>
-
-            <Button variant="secondary" className="w-full" onClick={google}>
-              Continue with Google
-            </Button>
           </>
         )}
       </div>

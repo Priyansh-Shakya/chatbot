@@ -1,7 +1,7 @@
 import { env } from "@/core/config/env";
 import { getAccessToken } from "@/core/auth/supabase";
 import type { StreamEvent } from "@/features/chats/domain/turns";
-import { ApiError } from "./errors";
+import { ApiError } from "@/core/api/errors";
 
 interface SseOptions {
   body?: unknown;
