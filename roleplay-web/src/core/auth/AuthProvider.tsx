@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { env } from "@/core/config/env";
 import { authApi } from "./authApi";
 import { getStoredSession, setStoredSession, type StoredSession } from "./sessionStore";
-import { isSupabaseConfigured } from "./supabase";
 
 interface AuthState {
   session: StoredSession | null;
@@ -52,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 const newStored: StoredSession = {
                   access_token: res.access_token,
                   refresh_token: res.refresh_token ?? stored.refresh_token,
-                  expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : undefined),
+                  expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : now + 3600),
                   user: res.user ?? stored.user,
                 };
                 setSession(newStored);
@@ -85,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const newSession: StoredSession = {
           access_token: res.access_token,
           refresh_token: res.refresh_token,
-          expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : undefined),
+          expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : now + 3600),
           user: res.user,
         };
         setStoredSession(newSession);
@@ -99,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const newSession: StoredSession = {
             access_token: res.access_token,
             refresh_token: res.refresh_token,
-            expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : undefined),
+            expires_at: res.expires_at ?? (res.expires_in ? now + res.expires_in : now + 3600),
             user: res.user,
           };
           setStoredSession(newSession);

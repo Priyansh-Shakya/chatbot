@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { ApiError, errorMessage } from "@/core/api/client";
-import { Avatar, Badge, EmptyState, ErrorNote, Img, Skeleton } from "@/core/ui/misc";
+import { Badge, EmptyState, ErrorNote, Img, Skeleton } from "@/core/ui/misc";
 import { StartChatPanel } from "@/features/chats/presentation/StartChatPanel";
+import { cn } from "@/core/utils/cn";
 import { isMature, type CharacterDetail } from "../domain/types";
 import { useCharacter } from "./hooks";
 
 export function CharacterDetailView({ id, initial }: { id: string; initial?: CharacterDetail | null }) {
   const query = useCharacter(id, initial);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
 
   if (query.isPending) return <Skeleton className="h-96 w-full" />;
   if (query.isError) {
@@ -24,8 +27,33 @@ export function CharacterDetailView({ id, initial }: { id: string; initial?: Cha
 
   return (
     <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+      {expandedImage && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setExpandedImage(null)}
+          onKeyDown={(e) => e.key === "Escape" && setExpandedImage(null)}
+          className="fixed inset-0 z-50 grid cursor-pointer place-items-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <img
+            src={expandedImage}
+            alt="Expanded view"
+            className="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
+
       <aside className="space-y-4">
-        <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-line bg-surface">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => c.image?.url && setExpandedImage(c.image.url)}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && c.image?.url && setExpandedImage(c.image.url)}
+          className={cn(
+            "aspect-[3/4] overflow-hidden rounded-2xl border border-line bg-surface transition-transform",
+            c.image?.url && "cursor-pointer hover:scale-[1.01]"
+          )}
+        >
           {c.image ? (
             <Img src={c.image.url} alt={c.name} className="h-full w-full object-cover" />
           ) : (
@@ -65,7 +93,25 @@ export function CharacterDetailView({ id, initial }: { id: string; initial?: Cha
           <ul className="grid gap-3 sm:grid-cols-2">
             {members.map((m) => (
               <li key={m.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3">
-                <Avatar src={m.avatar?.url} name={m.name} />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => m.avatar?.url && setExpandedImage(m.avatar.url)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && m.avatar?.url && setExpandedImage(m.avatar.url)}
+                  className={cn(
+                    "aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface2",
+                    m.avatar?.url && "cursor-pointer transition-transform hover:scale-105"
+                  )}
+                  title={m.avatar?.url ? "Click to expand image" : undefined}
+                >
+                  {m.avatar?.url ? (
+                    <Img src={m.avatar.url} alt={m.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center font-semibold text-muted">
+                      {m.name.trim().charAt(0).toUpperCase() || "?"}
+                    </div>
+                  )}
+                </div>
                 <div className="min-w-0 text-sm">
                   <div className="font-medium">
                     {m.name} <span className="font-normal text-muted">· {m.age}</span>

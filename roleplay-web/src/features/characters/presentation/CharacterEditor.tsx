@@ -11,8 +11,8 @@ import { Field, FieldGroup, Input, Select, Textarea } from "@/core/ui/form";
 import { Chip } from "@/core/ui/misc";
 import { ImageUpload, type UploadedImage } from "@/features/assets/presentation/ImageUpload";
 import { useMatureMode } from "@/features/profile/presentation/useMatureMode";
-import type { CharacterCreate, Visibility } from "../domain/types";
 import { useCreateCharacter, useTags } from "./hooks";
+import type { CharacterCreate, MemberInput, Visibility } from "../domain/types";
 
 interface MemberDraft {
   key: number;
@@ -60,7 +60,7 @@ function validate(f: FormState): string | null {
   for (const [i, m] of f.members.entries()) {
     if (!m.name.trim()) return `Cast member ${i + 1} needs a name.`;
     const age = Number(m.age);
-    if (!Number.isInteger(age) || age < 18) return `${m.name || `Cast member ${i + 1}`} must be 18 or older.`;
+    if (!Number.isInteger(age) || age < 0) return `${m.name || `Cast member ${i + 1}`} must have a valid age.`;
   }
   return null;
 }
@@ -106,7 +106,7 @@ export function CharacterEditor() {
       content_rating: f.content_rating,
       visibility: f.visibility,
       tag_slugs: f.tags,
-      members: f.members.map((m, i) => ({
+      members: f.members.map((m, i): MemberInput => ({
         name: m.name.trim(),
         age: Number(m.age),
         appearance: m.appearance,
@@ -126,12 +126,9 @@ export function CharacterEditor() {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-8">
+    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <div>
         <h1 className="text-2xl font-bold">Create a character</h1>
-        <p className="mt-1 text-sm text-muted">
-          Every character must be 18 or older. Characters described as or looking like minors are rejected.
-        </p>
       </div>
 
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
@@ -217,13 +214,14 @@ export function CharacterEditor() {
                 </Button>
               )}
             </div>
-            <ImageUpload kind="avatar" label="Avatar" value={m.avatar} onChange={(avatar) => setMember(i, { avatar })} />
+            {/* shape="portrait" makes the cast member image card bigger to show portrait fully */}
+            <ImageUpload kind="avatar" shape="portrait" label="Avatar" value={m.avatar} onChange={(avatar) => setMember(i, { avatar })} />
             <div className="grid grid-cols-[1fr_88px] gap-3">
               <Field label="Name">
                 <Input value={m.name} onChange={(e) => setMember(i, { name: e.target.value })} maxLength={60} required />
               </Field>
               <Field label="Age">
-                <Input type="number" min={18} value={m.age} onChange={(e) => setMember(i, { age: e.target.value })} required />
+                <Input type="number" min={0} value={m.age} onChange={(e) => setMember(i, { age: e.target.value })} required />
               </Field>
             </div>
             <Field label="Appearance" hint="Also used to draw scene images.">

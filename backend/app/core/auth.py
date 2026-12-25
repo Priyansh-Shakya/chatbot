@@ -22,9 +22,6 @@ security = HTTPBearer()
 # SUPABASE_URL must match whatever your frontend is pointing at:
 #   Local dev  → http://127.0.0.1:54321   (supabase start)
 #   Production → https://yourproject.supabase.co
-#
-# If frontend and backend point to different Supabase instances, tokens will
-# fail verification because they were signed by different keys.
 # ---------------------------------------------------------------------------
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 if not SUPABASE_URL:
@@ -33,16 +30,12 @@ if not SUPABASE_URL:
 # Standard OIDC path — Supabase will not change this URL.
 JWKS_URL = f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
 
+# Local JWT secret fallback for local Supabase development (HS256)
+DEFAULT_LOCAL_JWT_SECRET = "super-secret-jwt-token-with-at-least-32-characters-long"
+SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", DEFAULT_LOCAL_JWT_SECRET)
+
 # ---------------------------------------------------------------------------
 # JWKS (JSON Web Key Set) cache
-#
-# Supabase signs JWTs with a private key and publishes the matching public
-# keys at JWKS_URL. We fetch these once and cache them.
-#
-# Why TTL (time-to-live)?
-#   Supabase rarely rotates keys, but if it does, a stale cache means every
-#   valid token gets rejected with 401 until you restart the server.
-#   Refreshing every hour is a cheap safety net.
 # ---------------------------------------------------------------------------
 _jwks_cache: dict | None = None
 _jwks_fetched_at: float = 0
@@ -55,7 +48,6 @@ async def get_jwks() -> dict:
 
     cache_age = time.time() - _jwks_fetched_at
     if _jwks_cache is None or cache_age > JWKS_TTL_SECONDS:
-        # httpx is async-friendly; requests would block the event loop here.
         async with httpx.AsyncClient() as client:
             response = await client.get(JWKS_URL)
             response.raise_for_status()
@@ -66,13 +58,7 @@ async def get_jwks() -> dict:
 
 
 async def get_public_key(token: str) -> dict:
-    """
-    Match the token's 'kid' (key ID) header against our cached JWKS.
-
-    Every JWT has a header that says which key was used to sign it.
-    We find that key in Supabase's published key set so we can verify
-    the signature.
-    """
+    """Match the token's 'kid' (key ID) header against our cached JWKS."""
     headers = jwt.get_unverified_header(token)
     kid = headers.get("kid")
     if not kid:
@@ -83,8 +69,6 @@ async def get_public_key(token: str) -> dict:
         if key["kid"] == kid:
             return key
 
-    # kid not found — could mean keys were rotated and cache is stale.
-    # Force a refresh and try once more before giving up.
     global _jwks_cache
     _jwks_cache = None
     jwks = await get_jwks()
@@ -98,36 +82,32 @@ async def get_public_key(token: str) -> dict:
 async def get_current_user(creds=Depends(security)) -> dict:
     """
     FastAPI dependency — validates the JWT and returns the decoded user payload.
-
-    Usage in a route:
-        @app.get("/me")
-        async def me(user=Depends(get_current_user)):
-            return user
-
-    What it returns:
-        {
-            "id":    "<supabase user uuid>",
-            "email": "<user email>",
-            "role":  "authenticated" | "anon" | etc.,
-            "token": "<raw JWT>"   # useful for calling Supabase client server-side
-        }
+    Supports both local Supabase (HS256 with JWT secret) and production Supabase (ES256 via JWKS).
     """
     token = creds.credentials
 
     try:
-        key = await get_public_key(token)
+        header = jwt.get_unverified_header(token)
+        alg = header.get("alg", "ES256")
 
-        payload = jwt.decode(
-            token,
-            key,
-            algorithms=["ES256"],   # Supabase signs with Elliptic Curve 256-bit
-            options={"verify_aud": False},  # Supabase doesn't set a standard audience
-        )
+        if alg == "HS256":
+            payload = jwt.decode(
+                token,
+                SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                options={"verify_aud": False},
+            )
+        else:
+            key = await get_public_key(token)
+            payload = jwt.decode(
+                token,
+                key,
+                algorithms=[alg, "ES256", "RS256"],
+                options={"verify_aud": False},
+            )
     except HTTPException:
-        raise  # re-raise our own 401s from get_public_key
+        raise
     except Exception as e:
-        # Broad catch: covers expired tokens, malformed JWTs, bad signatures, etc.
-        # Log the error server-side but never expose internals to the client.
         print(f"[auth] JWT verification failed: {e}")
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
@@ -139,7 +119,6 @@ async def get_current_user(creds=Depends(security)) -> dict:
     }
 
 
-
 # Doesn't automatically raise 403 if Authorization header is missing
 optional_security = HTTPBearer(auto_error=False)
 
@@ -147,30 +126,31 @@ optional_security = HTTPBearer(auto_error=False)
 async def get_current_user_optional(
     creds=Depends(optional_security),
 ) -> dict | None:
-    """
-    Optional authentication dependency.
-
-    Returns:
-        - user dict if a valid JWT is supplied
-        - None if no Authorization header is present
-        - None if the JWT is invalid/expired
-    """
-
-    # Guest user
+    """Optional authentication dependency."""
     if creds is None:
         return None
 
     token = creds.credentials
 
     try:
-        key = await get_public_key(token)
+        header = jwt.get_unverified_header(token)
+        alg = header.get("alg", "ES256")
 
-        payload = jwt.decode(
-            token,
-            key,
-            algorithms=["ES256"],
-            options={"verify_aud": False},
-        )
+        if alg == "HS256":
+            payload = jwt.decode(
+                token,
+                SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                options={"verify_aud": False},
+            )
+        else:
+            key = await get_public_key(token)
+            payload = jwt.decode(
+                token,
+                key,
+                algorithms=[alg, "ES256", "RS256"],
+                options={"verify_aud": False},
+            )
 
         return {
             "id": payload["sub"],
@@ -178,12 +158,8 @@ async def get_current_user_optional(
             "role": payload.get("role"),
             "token": token,
         }
-
     except Exception as e:
-        # Optional: log for debugging
         print(f"[auth] Optional auth failed: {e}")
-
-        # Treat invalid token as guest
         return None
 
 
@@ -210,5 +186,3 @@ async def require_admin(user=Depends(get_current_user), db=Depends(get_db)) -> d
     if not await is_admin(user, db):
         raise HTTPException(status_code=403, detail="Forbidden: Admin access required")
     return user
-
-

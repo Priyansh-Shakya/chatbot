@@ -59,25 +59,33 @@ export function ImageUpload({
   return (
     <div className="space-y-2">
       <div className="text-sm font-medium">{label}</div>
-      <div className="flex items-end gap-3">
+      <div className="flex items-center gap-3">
         <div
+          role="button"
+          tabIndex={0}
+          onClick={() => !busy && inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !busy) inputRef.current?.click();
+          }}
           className={cn(
-            "grid shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-line bg-surface2 text-muted",
+            "grid cursor-pointer shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-line bg-surface2 text-muted transition-colors hover:border-accent hover:text-fg focus:outline-none focus:ring-2 focus:ring-accent",
             shape === "portrait" ? "aspect-[3/4] w-24" : "h-20 w-20",
           )}
+          title="Click to upload image"
         >
-          {value ? <Img src={value.url} alt={label} className="h-full w-full object-cover" /> : <ImagePlus size={22} />}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Button size="sm" variant="secondary" onClick={() => inputRef.current?.click()} disabled={busy}>
-            {busy ? "Uploading…" : value ? "Replace" : "Upload"}
-          </Button>
-          {value && !busy && (
-            <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
-              Remove
-            </Button>
+          {busy ? (
+            <span className="text-xs font-medium animate-pulse">Uploading…</span>
+          ) : value ? (
+            <Img src={value.url} alt={label} className="h-full w-full object-cover" />
+          ) : (
+            <ImagePlus size={22} />
           )}
         </div>
+        {value && !busy && (
+          <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
+            Remove
+          </Button>
+        )}
       </div>
       <input
         ref={inputRef}

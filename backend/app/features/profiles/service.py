@@ -64,6 +64,7 @@ class ProfileService:
 
     async def user_age_confirm(self, user):
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]
+        print("USER ID:", user_id)
         return await self.sql.update(
             data={
                 "adult_mode_enabled": True,

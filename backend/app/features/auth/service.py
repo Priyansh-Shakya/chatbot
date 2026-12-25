@@ -11,7 +11,6 @@ from app.features.auth.schemas import (
 )
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "http://127.0.0.1:54321")
-# Default local supabase anon JWT key for local development
 DEFAULT_LOCAL_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJpYXQiOjE2ODg5ODIxMDAsImV4cCI6MjAwNDU1ODUwMH0.q29505_9oQx0aWj19m375zO68eM_d88f_g131_f"
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", DEFAULT_LOCAL_ANON_KEY)
 
@@ -36,12 +35,12 @@ class AuthService:
                 )
             except Exception:
                 detail = response.text
+            print(f"[AuthService] Supabase error ({response.status_code}): {detail}")
             raise HTTPException(status_code=response.status_code, detail=detail)
         return response.json()
 
     async def signup(self, req: SignUpRequest) -> dict:
         url = f"{self.base_url}/signup"
-        print("Service signup url:", url)
         payload = {
             "email": req.email,
             "password": req.password,
@@ -51,7 +50,6 @@ class AuthService:
 
         async with httpx.AsyncClient() as client:
             res = await client.post(url, json=payload, headers=self.headers)
-            print("Service signup response:", res.status_code, res.text)
             return await self._handle_response(res)
 
     async def signin(self, req: SignInRequest) -> dict:
@@ -62,10 +60,11 @@ class AuthService:
         }
         async with httpx.AsyncClient() as client:
             res = await client.post(url, json=payload, headers=self.headers)
-            print("Service signin response:", res.status_code, res.text)
             return await self._handle_response(res)
 
     async def refresh_token(self, req: RefreshTokenRequest) -> dict:
+        if not req.refresh_token:
+            raise HTTPException(status_code=400, detail="Refresh token is missing")
         url = f"{self.base_url}/token?grant_type=refresh_token"
         payload = {
             "refresh_token": req.refresh_token,

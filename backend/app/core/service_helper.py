@@ -64,3 +64,6 @@ class SqlHelper:
         if not row:
             raise HTTPException(status_code=404, detail="Record not found")
         return True
+
+
+

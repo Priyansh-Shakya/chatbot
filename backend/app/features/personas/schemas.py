@@ -8,7 +8,7 @@ class PersonaBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=60)
     behavior: Optional[str] = Field(None, max_length=4000)
     appearance: Optional[str] = Field(None, max_length=4000)
-    age: int = Field(..., ge=18)
+    age: int = Field(..., ge=0)
     avatar_asset_id: Optional[UUID] = None
     is_default: Optional[bool] = False
 
@@ -21,7 +21,7 @@ class PersonaUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=60)
     behavior: Optional[str] = Field(None, max_length=4000)
     appearance: Optional[str] = Field(None, max_length=4000)
-    age: Optional[int] = Field(None, ge=18)
+    age: Optional[int] = Field(None, ge=0)
     avatar_asset_id: Optional[UUID] = None
     is_default: Optional[bool] = None
 
