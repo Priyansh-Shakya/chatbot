@@ -238,6 +238,8 @@ class CharacterService:
             raise HTTPException(status_code=404, detail="Character not found or not owned by user")
 
         update_dict = data.model_dump(exclude_unset=True)
+        # Tags are not backed by a character-table column or tag join table in the current schema.
+        update_dict.pop("tag_slugs", None)
         if "content_rating" in update_dict and isinstance(update_dict["content_rating"], ContentRating):
             update_dict["content_rating"] = update_dict["content_rating"].value
         if "visibility" in update_dict and isinstance(update_dict["visibility"], Visibility):
@@ -341,6 +343,8 @@ class CharacterService:
                 raise HTTPException(status_code=404, detail="Member not found")
         else:
             m_row = await self.db.fetchrow("SELECT * FROM character_members WHERE id = $1 AND character_id = $2", member_id, character_id)
+            if not m_row:
+                raise HTTPException(status_code=404, detail="Member not found")
 
         return CharacterMember(
             id=m_row["id"],

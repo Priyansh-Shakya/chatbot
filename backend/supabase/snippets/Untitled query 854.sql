@@ -1,0 +1,2 @@
+SELECT ch.* ,  c.name as character_name , c.visibility ,c.chat_count , a.storage_key  , p.name FROM chats ch LEFT JOIN 
+characters c ON ch.character_id=c.id LEFT JOIN assets a ON c.image_asset_id=a.id LEFT JOIN personas p ON ch.persona_id=p.id WHERE ch.id='354f9245-7102-44d1-b4f7-34b99eeaeaff';

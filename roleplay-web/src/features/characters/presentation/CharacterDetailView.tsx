@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Pencil } from "lucide-react";
 import { ApiError, errorMessage } from "@/core/api/client";
 import { Badge, EmptyState, ErrorNote, Img, Skeleton } from "@/core/ui/misc";
 import { StartChatPanel } from "@/features/chats/presentation/StartChatPanel";
 import { cn } from "@/core/utils/cn";
+import { buttonClass } from "@/core/ui/button";
 import { isMature, type CharacterDetail } from "../domain/types";
 import { useCharacter } from "./hooks";
 
@@ -74,6 +77,11 @@ export function CharacterDetailView({ id, initial }: { id: string; initial?: Cha
           <p className="text-sm text-muted">
             by {c.creator.name} · {c.chat_count} chats
           </p>
+          {c.is_owner && (
+            <Link href={`/characters/${c.id}/edit`} className={buttonClass("secondary", "sm")}>
+              <Pencil size={14} /> Edit character
+            </Link>
+          )}
           {c.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {c.tags.map((t) => (
@@ -99,7 +107,7 @@ export function CharacterDetailView({ id, initial }: { id: string; initial?: Cha
                   onClick={() => m.avatar?.url && setExpandedImage(m.avatar.url)}
                   onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && m.avatar?.url && setExpandedImage(m.avatar.url)}
                   className={cn(
-                    "aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface2",
+                    "aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-surface2 sm:w-28",
                     m.avatar?.url && "cursor-pointer transition-transform hover:scale-105"
                   )}
                   title={m.avatar?.url ? "Click to expand image" : undefined}

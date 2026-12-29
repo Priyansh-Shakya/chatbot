@@ -2,7 +2,7 @@
 export type Uuid = string;
 export type Timestamp = string;
 export type ContentRating = "general" | "mature";
-export type AssetKind = "avatar" | "character_image" | "reference_sheet";
+export type AssetKind = "avatar" | "cover" | "persona" | "character_image" | "reference_sheet";
 
 export interface AssetRef {
   id: Uuid;

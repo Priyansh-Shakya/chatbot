@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MoreVertical } from "lucide-react";
@@ -25,6 +25,17 @@ export function ChatView({ chatId }: { chatId: string }) {
   const del = useDeleteChat(chatId);
   const mature = useMatureMode();
   const [menu, setMenu] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (chat) {
+      console.debug("[ChatView] Chat details loaded", {
+        chatId: chat.id,
+        hasCharacter: !!chat.character,
+        hasPersona: !!chat.persona,
+      });
+    }
+  }, [chat]);
 
   if (chatQ.isPending) {
     return (
@@ -59,6 +70,7 @@ export function ChatView({ chatId }: { chatId: string }) {
     );
   }
 
+  const persona = chat.persona ?? { id: "", name: "Persona unavailable", avatar: null };
   const cast = character.data?.members ?? [];
   const multi = cast.length > 1;
 
@@ -70,13 +82,21 @@ export function ChatView({ chatId }: { chatId: string }) {
         </Link>
         <Avatar src={chat.character.image?.url} name={chat.character.name} size="sm" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold">{chat.title || chat.character.name}</h1>
+          <h1 className="truncate text-sm font-semibold">{chat.character.name}</h1>
           <p className="truncate text-xs text-muted">
-            {multi ? `${cast.length} characters · ` : ""}as {chat.persona.name}
+            {multi ? `${cast.length} characters · ` : ""}as {persona.name}
             {chat.mode === "mature" ? " · mature" : ""}
           </p>
         </div>
-        <button type="button" aria-label="Chat settings" onClick={() => setMenu(true)} className="grid h-9 w-9 place-items-center rounded-full hover:bg-surface2">
+        <button
+          type="button"
+          aria-label="Chat settings"
+          onClick={() => {
+            setUpdateError(null);
+            setMenu(true);
+          }}
+          className="grid h-9 w-9 place-items-center rounded-full hover:bg-surface2"
+        >
           <MoreVertical size={20} />
         </button>
       </header>
@@ -94,7 +114,7 @@ export function ChatView({ chatId }: { chatId: string }) {
           onLoadOlder={session.loadOlder}
           onRegenerate={session.regenerate}
           onSwipe={session.swipe}
-          ctx={{ cast, multi, persona: chat.persona, characterName: chat.character.name, characterImage: chat.character.image }}
+          ctx={{ cast, multi, persona, characterName: chat.character.name, characterImage: chat.character.image }}
         />
       )}
 
@@ -106,13 +126,28 @@ export function ChatView({ chatId }: { chatId: string }) {
         </div>
       )}
 
-      <Composer cast={cast} personaName={chat.persona.name} busy={session.busy} onSend={session.send} onStop={session.stop} />
+      <Composer cast={cast} personaName={persona.name} busy={session.busy} onSend={session.send} onStop={session.stop} />
 
       <ChatMenu
         open={menu}
         onClose={() => setMenu(false)}
         chat={chat}
-        onUpdate={(patch) => update.mutate(patch, { onSuccess: () => patch.archived && router.push("/chats") })}
+        updateError={updateError}
+        updatePending={update.isPending}
+        onUpdate={(patch) => {
+          setUpdateError(null);
+          console.debug("[ChatView] Updating chat", { chatId, patch });
+          update.mutate(patch, {
+            onSuccess: () => patch.archived && router.push("/chats"),
+            onError: (error) => {
+              const details = error instanceof ApiError
+                ? { status: error.status, code: error.code, message: error.message, details: error.details }
+                : { message: error instanceof Error ? error.message : String(error) };
+              setUpdateError(errorMessage(error));
+              console.error("[ChatView] Failed to update chat", { chatId, patch, ...details });
+            },
+          });
+        }}
         onDelete={() => del.mutate(undefined, { onSuccess: () => router.push("/chats") })}
       />
     </div>

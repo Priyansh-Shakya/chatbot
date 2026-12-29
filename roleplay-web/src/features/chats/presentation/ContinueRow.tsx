@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/core/auth/AuthProvider";
 import { Avatar, Badge, Skeleton } from "@/core/ui/misc";
@@ -12,6 +13,16 @@ export function ContinueRow() {
   const { userId } = useAuth();
   const mature = useMatureMode();
   const chats = useChats(20);
+
+  useEffect(() => {
+    const missingCharacter = chats.data?.pages.flatMap((page) => page.items).filter((chat) => !chat.character) ?? [];
+    if (missingCharacter.length > 0) {
+      console.debug("[ContinueRow] Chat rows are missing character details", {
+        count: missingCharacter.length,
+        chatIds: missingCharacter.map((chat) => chat.id),
+      });
+    }
+  }, [chats.data]);
 
   if (!userId) return null;
   if (chats.isPending) return <Skeleton className="h-24 w-full" />;
@@ -29,10 +40,10 @@ export function ContinueRow() {
             href={`/chats/${c.id}`}
             className="flex w-72 shrink-0 snap-start gap-3 rounded-2xl border border-line bg-surface p-3 transition-colors hover:bg-surface2"
           >
-            <Avatar src={c.character.image?.url} name={c.character.name} />
+            <Avatar src={c.character?.image?.url} name={c.character?.name ?? "Chat"} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="truncate font-medium">{c.title ?? c.character.name}</span>
+                <span className="truncate font-medium">{c.character?.name ?? "Chat"}</span>
                 {c.mode === "mature" && <Badge tone="mature">18+</Badge>}
               </div>
               <p className="line-clamp-2 text-xs text-muted">{c.last_message_preview ?? "No messages yet"}</p>

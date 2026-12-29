@@ -33,6 +33,7 @@ class AuthService:
                     or err_data.get("message")
                     or response.text
                 )
+                print(f"[AuthService] Supabase error ({response.status_code}): {detail}")
             except Exception:
                 detail = response.text
             print(f"[AuthService] Supabase error ({response.status_code}): {detail}")

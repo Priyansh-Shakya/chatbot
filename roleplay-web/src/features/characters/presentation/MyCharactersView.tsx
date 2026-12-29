@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { errorMessage } from "@/core/api/client";
 import { Button, buttonClass } from "@/core/ui/button";
 import { Avatar, Badge, EmptyState, ErrorNote, Skeleton } from "@/core/ui/misc";
@@ -49,15 +49,20 @@ export function MyCharactersView() {
                 </div>
                 <p className="line-clamp-1 text-sm text-muted">{c.tagline}</p>
               </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Delete ${c.name}`}
-                disabled={remove.isPending}
-                onClick={() => window.confirm(`Delete ${c.name}? Existing chats stay readable but can't continue.`) && remove.mutate(c.id)}
-              >
-                <Trash2 size={16} />
-              </Button>
+              <div className="flex shrink-0 items-center gap-1">
+                <Link href={`/characters/${c.id}/edit`} className={buttonClass("ghost", "sm")} aria-label={`Edit ${c.name}`}>
+                  <Pencil size={16} />
+                </Link>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Delete ${c.name}`}
+                  disabled={remove.isPending}
+                  onClick={() => window.confirm(`Delete ${c.name}? Existing chats stay readable but can't continue.`) && remove.mutate(c.id)}
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

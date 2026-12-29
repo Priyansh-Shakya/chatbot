@@ -44,10 +44,23 @@ export function StartChatPanel({ character }: { character: CharacterDetail }) {
   async function start() {
     if (!selected) return;
     setError(null);
+    console.debug("[StartChatPanel] Creating chat", {
+      characterId: character.id,
+      personaId: selected.id,
+      mode,
+    });
     try {
       const res = await create.mutateAsync({ character_id: character.id, persona_id: selected.id, mode });
-      router.push(`/chats/${res.chat.id}`);
+      console.debug("[StartChatPanel] Chat creation response", {
+        chatId: res.id,
+        responseKeys: Object.keys(res),
+      });
+      if (!res.id) {
+        throw new Error("The server created the chat but did not return its ID.");
+      }
+      router.push(`/chats/${res.id}`);
     } catch (e) {
+      console.error("[StartChatPanel] Chat creation failed", e);
       setError(errorMessage(e));
     }
   }

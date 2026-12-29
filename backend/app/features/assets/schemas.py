@@ -7,6 +7,8 @@ from enum import Enum
 
 class AssetKind(str, Enum):
     avatar = "avatar"
+    cover = "cover"
+    persona = "persona"
     character_image = "character_image"
     reference_sheet = "reference_sheet"
 

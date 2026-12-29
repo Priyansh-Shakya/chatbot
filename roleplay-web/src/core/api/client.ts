@@ -12,6 +12,7 @@ export interface ApiOptions {
   query?: Record<string, QueryValue>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  skipAuth?: boolean;
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -35,8 +36,10 @@ export async function api<T = void>(path: string, opts: ApiOptions = {}): Promis
   }
   const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  const token = await getAccessToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (!opts.skipAuth) {
+    const token = await getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
 
   let res: Response;
   try {
@@ -53,7 +56,11 @@ export async function api<T = void>(path: string, opts: ApiOptions = {}): Promis
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(res.status, data?.code ?? "internal_error", data?.message ?? res.statusText, data?.details);
+    const message =
+      data?.message ?? (typeof data?.detail === "string" ? data.detail : res.statusText);
+    const details =
+      data?.details ?? (data?.detail && typeof data.detail === "object" ? data.detail : undefined);
+    throw new ApiError(res.status, data?.code ?? "internal_error", message, details);
   }
   return data as T;
 }

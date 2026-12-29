@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/core/auth/AuthProvider";
 import { chatsRepo } from "../data/chatsRepository";
-import { DEFAULT_CHAT_SETTINGS, type Chat, type ChatUpdate } from "../domain/types";
+import type { Chat, ChatUpdate } from "../domain/types";
 
 export function useChats(limit = 20) {
   const { userId } = useAuth();
@@ -32,7 +32,7 @@ export function useChat(id: string) {
   });
 }
 
-/** Optimistic: settings toggles feel instant, and roll back if the server refuses. */
+/** Optimistic chat updates feel instant and roll back if the server refuses. */
 export function useUpdateChat(id: string) {
   const qc = useQueryClient();
   const { userId } = useAuth();
@@ -43,12 +43,7 @@ export function useUpdateChat(id: string) {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<Chat>(key);
       if (prev) {
-        const { settings, ...rest } = body;
-        qc.setQueryData<Chat>(key, {
-          ...prev,
-          ...rest,
-          settings: { ...(prev.settings ?? DEFAULT_CHAT_SETTINGS), ...settings },
-        });
+        qc.setQueryData<Chat>(key, { ...prev, ...body });
       }
       return { prev };
     },

@@ -8,6 +8,7 @@ from app.features.profiles.router import router as profiles_router
 from app.features.personas.router import router as personas_router
 from app.features.characters.router import router as characters_router
 from app.features.assets.router import router as assets_router
+from app.features.chats.router import router as chats_router
 
 
 @asynccontextmanager
@@ -34,5 +35,6 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(profiles_router, prefix="/api/v1", tags=["profiles"])
 app.include_router(personas_router, prefix="/api/v1/personas", tags=["personas"])
-app.include_router(characters_router, prefix="/api/v1", tags=["characters"])
+app.include_router(characters_router, prefix="/api/v1", tags=["chats"]) # wait, tag is chats
 app.include_router(assets_router, prefix="/api/v1/assets", tags=["assets"])
+app.include_router(chats_router, prefix="/api/v1", tags=["chats"])

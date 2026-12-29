@@ -211,10 +211,19 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
     const now = new Date().toISOString();
     const chat: Chat = {
       id: uid(),
-      character: { id: ch.id, name: ch.name, image: ch.image },
+      character_id: ch.id,
+      persona_id: p.id,
+      character: {
+        id: ch.id,
+        name: ch.name,
+        image: ch.image,
+        content_rating: ch.content_rating,
+        visibility: ch.visibility,
+        chat_count: ch.chat_count,
+      },
       persona: { id: p.id, name: p.name, avatar: p.avatar },
-      title: null,
       mode: body.mode ?? ch.content_rating,
+      response_length: "adaptive",
       pinned: false,
       archived: false,
       last_message_at: now,
@@ -224,8 +233,8 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
     };
     db.chats.unshift(chat);
     ch.chat_count += 1;
-    const initial_turn = createGreeting(chat);
-    return { chat: clone(chat), initial_turn: clone(initial_turn) };
+    createGreeting(chat);
+    return clone(chat);
   }
 
   const chatRoute = handleChat(method, path, q, body, matureOn());

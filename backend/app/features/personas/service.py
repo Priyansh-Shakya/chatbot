@@ -13,6 +13,22 @@ class PersonaService:
         self.db = db
         self.sql = SqlHelper(db)
 
+    @staticmethod
+    def _with_avatar(persona: PersonaRead) -> PersonaRead:
+        data = persona.model_dump()
+        data["avatar"] = (
+            {
+                "id": persona.avatar_asset_id,
+                "url": f"http://localhost:8000/api/v1/assets/file/{persona.avatar_asset_id}",
+                "expires_at": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=365),
+                "mime_type": "image/png",
+                "moderation_status": "approved",
+            }
+            if persona.avatar_asset_id
+            else None
+        )
+        return PersonaRead.model_validate(data)
+
     async def list_personas(self, user) -> dict:
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]
         rows = await self.sql.fetch_all(
@@ -20,7 +36,7 @@ class PersonaService:
             user_id,
             model=PersonaRead
         )
-        return {"items": rows}
+        return {"items": [self._with_avatar(row) for row in rows]}
 
     async def create_persona(self, user, persona_in: PersonaInput) -> PersonaRead:
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]
@@ -40,7 +56,8 @@ class PersonaService:
             "avatar_asset_id": persona_in.avatar_asset_id,
             "is_default": is_default,
         }
-        return await self.sql.insert(data=payload, model=PersonaRead, table="personas")
+        persona = await self.sql.insert(data=payload, model=PersonaRead, table="personas")
+        return self._with_avatar(persona)
 
     async def get_persona(self, user, persona_id: uuid.UUID) -> PersonaRead:
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]
@@ -51,7 +68,7 @@ class PersonaService:
             model=PersonaRead,
             raise_404=True
         )
-        return row
+        return self._with_avatar(row)
 
     async def update_persona(self, user, persona_id: uuid.UUID, persona_update: PersonaUpdate) -> PersonaRead:
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]
@@ -67,12 +84,13 @@ class PersonaService:
 
         update_data["updated_at"] = datetime.datetime.now(datetime.timezone.utc)
 
-        return await self.sql.update(
+        persona = await self.sql.update(
             data=update_data,
             model=PersonaRead,
             where={"id": persona_id, "user_id": user_id},
             table="personas"
         )
+        return self._with_avatar(persona)
 
     async def delete_persona(self, user, persona_id: uuid.UUID) -> bool:
         user_id = uuid.UUID(str(user["id"])) if isinstance(user["id"], str) else user["id"]

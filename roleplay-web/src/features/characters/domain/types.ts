@@ -70,4 +70,16 @@ export interface CharacterCreate {
   members: MemberInput[];
 }
 
+export interface CharacterUpdate {
+  name?: string;
+  tagline?: string;
+  scenario?: string;
+  greeting?: string;
+  example_dialogue?: string;
+  image_asset_id?: string | null;
+  content_rating?: ContentRating;
+  visibility?: Visibility;
+  tag_slugs?: string[];
+}
+
 export const isMature = (c: { content_rating: ContentRating }) => c.content_rating === "mature";

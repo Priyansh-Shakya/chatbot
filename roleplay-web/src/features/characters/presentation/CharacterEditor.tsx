@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
@@ -11,10 +11,11 @@ import { Field, FieldGroup, Input, Select, Textarea } from "@/core/ui/form";
 import { Chip } from "@/core/ui/misc";
 import { ImageUpload, type UploadedImage } from "@/features/assets/presentation/ImageUpload";
 import { useMatureMode } from "@/features/profile/presentation/useMatureMode";
-import { useCreateCharacter, useTags } from "./hooks";
-import type { CharacterCreate, MemberInput, Visibility } from "../domain/types";
+import { useCharacter, useCharacterMembers, useCreateCharacter, useTags, useUpdateCharacter } from "./hooks";
+import type { CharacterCreate, CharacterDetail, MemberInput, Visibility } from "../domain/types";
 
 interface MemberDraft {
+  id?: string;
   key: number;
   name: string;
   age: string;
@@ -65,11 +66,14 @@ function validate(f: FormState): string | null {
   return null;
 }
 
-export function CharacterEditor() {
+export function CharacterEditor({ characterId }: { characterId?: string }) {
   const router = useRouter();
   const mature = useMatureMode();
   const tagList = useTags();
   const create = useCreateCharacter();
+  const update = useUpdateCharacter();
+  const existing = useCharacter(characterId ?? "");
+  const membersApi = useCharacterMembers(characterId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [f, setF] = useState<FormState>(() => ({
     name: "",
@@ -83,6 +87,44 @@ export function CharacterEditor() {
     image: null,
     members: [newMember()],
   }));
+
+  useEffect(() => {
+    if (!characterId || !existing.data) return;
+    const c = existing.data as CharacterDetail;
+    if (!c.is_owner) return;
+    setF({
+      name: c.name,
+      tagline: c.tagline,
+      scenario: c.scenario,
+      greeting: c.greeting,
+      example_dialogue: c.example_dialogue ?? "",
+      content_rating: c.content_rating,
+      visibility: c.visibility,
+      tags: c.tags.map((tag) => tag.slug),
+      image: c.image ? { id: c.image.id, url: c.image.url } : null,
+      members: [...c.members].sort((a, b) => a.sort_order - b.sort_order).map((m) => ({
+        id: m.id,
+        key: ++memberCounter,
+        name: m.name,
+        age: String(m.age),
+        appearance: m.appearance ?? "",
+        personality: m.personality ?? "",
+        behavior: m.behavior ?? "",
+        present_at_start: m.present_at_start,
+        avatar: m.avatar ? { id: m.avatar.id, url: m.avatar.url } : null,
+      })),
+    });
+  }, [characterId, existing.data]);
+
+  if (characterId && existing.isPending) {
+    return <div className="mx-auto max-w-3xl px-4 py-8 text-sm text-muted">Loading character…</div>;
+  }
+  if (characterId && existing.isError) {
+    return <div className="mx-auto max-w-3xl px-4 py-8 text-sm text-danger">{errorMessage(existing.error)}</div>;
+  }
+  if (characterId && existing.data && !existing.data.is_owner) {
+    return <div className="mx-auto max-w-3xl px-4 py-8">Only the character creator can edit this character.</div>;
+  }
 
   const set = (patch: Partial<FormState>) => setF((s) => ({ ...s, ...patch }));
   const setMember = (i: number, patch: Partial<MemberDraft>) =>
@@ -118,8 +160,47 @@ export function CharacterEditor() {
       })),
     };
     try {
-      const created = await create.mutateAsync(body);
-      router.push(`/characters/${created.id}`);
+      if (characterId) {
+        if (!existing.data?.is_owner) throw new Error("Only the character creator can edit this character.");
+        await update.mutateAsync({
+          id: characterId,
+          body: {
+            name: body.name,
+            tagline: body.tagline,
+            scenario: body.scenario,
+            greeting: body.greeting,
+            example_dialogue: body.example_dialogue,
+            image_asset_id: body.image_asset_id,
+            content_rating: body.content_rating,
+            visibility: body.visibility,
+            tag_slugs: body.tag_slugs,
+          },
+        });
+
+        const originalIds = new Set((existing.data.members ?? []).map((member) => member.id));
+        const currentIds = new Set(f.members.filter((member) => member.id).map((member) => member.id));
+        for (const memberId of originalIds) {
+          if (!currentIds.has(memberId)) await membersApi.remove.mutateAsync(memberId);
+        }
+        for (const [i, member] of f.members.entries()) {
+          const memberBody: MemberInput = {
+            name: member.name.trim(),
+            age: Number(member.age),
+            appearance: member.appearance,
+            personality: member.personality,
+            behavior: member.behavior,
+            avatar_asset_id: member.avatar?.id ?? null,
+            sort_order: i,
+            present_at_start: member.present_at_start,
+          };
+          if (member.id) await membersApi.update.mutateAsync({ memberId: member.id, body: memberBody });
+          else await membersApi.add.mutateAsync(memberBody);
+        }
+        router.push(`/characters/${characterId}`);
+      } else {
+        const created = await create.mutateAsync(body);
+        router.push(`/characters/${created.id}`);
+      }
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -128,7 +209,7 @@ export function CharacterEditor() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <div>
-        <h1 className="text-2xl font-bold">Create a character</h1>
+        <h1 className="text-2xl font-bold">{characterId ? "Edit character" : "Create a character"}</h1>
       </div>
 
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
@@ -251,8 +332,8 @@ export function CharacterEditor() {
         <Link href="/me/characters" className={buttonClass("ghost")}>
           Cancel
         </Link>
-        <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? "Creating…" : "Create character"}
+        <Button type="submit" disabled={create.isPending || update.isPending}>
+          {characterId ? (update.isPending ? "Saving…" : "Save changes") : create.isPending ? "Creating…" : "Create character"}
         </Button>
       </div>
     </form>

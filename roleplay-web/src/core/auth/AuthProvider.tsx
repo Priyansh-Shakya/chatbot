@@ -34,18 +34,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const stored = getStoredSession();
     if (stored) {
-      setSession(stored);
       authApi.getMe()
         .then((user) => {
           if (user) {
             const updated = { ...stored, user };
             setSession(updated);
             setStoredSession(updated);
+          } else {
+            setSession(stored);
           }
         })
         .catch(() => {
-          if (stored.refresh_token) {
-            authApi.refresh(stored.refresh_token)
+          const current = getStoredSession();
+          if (stored.refresh_token && current?.refresh_token === stored.refresh_token) {
+            authApi.refresh(current.refresh_token)
               .then((res) => {
                 const now = Math.floor(Date.now() / 1000);
                 const newStored: StoredSession = {
@@ -61,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setSession(null);
                 setStoredSession(null);
               });
+          } else if (current) {
+            setSession(current);
           } else {
             setSession(null);
             setStoredSession(null);

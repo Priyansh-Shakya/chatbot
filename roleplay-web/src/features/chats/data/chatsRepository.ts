@@ -1,12 +1,12 @@
 import { api } from "@/core/api/client";
 import { streamSse } from "@/core/api/sse";
 import type { Page } from "@/core/api/types";
-import type { Chat, ChatCreate, ChatCreated, ChatUpdate } from "../domain/types";
 import type { SendTurnRequest, StreamEvent, Turn, TurnVariant } from "../domain/turns";
+import type { Chat, ChatCreate, ChatUpdate } from "../domain/types";
 
 export const chatsRepo = {
   list: (limit: number, cursor?: string) => api<Page<Chat>>("/chats", { query: { limit, cursor } }),
-  create: (body: ChatCreate) => api<ChatCreated>("/chats", { method: "POST", body }),
+  create: (body: ChatCreate) => api<Chat>("/chats", { method: "POST", body }),
   get: (id: string) => api<Chat>(`/chats/${id}`),
   update: (id: string, body: ChatUpdate) => api<Chat>(`/chats/${id}`, { method: "PATCH", body }),
   remove: (id: string) => api(`/chats/${id}`, { method: "DELETE" }),

@@ -123,11 +123,19 @@ export function buildSeed() {
     const p = personas[pi];
     return {
       id: `chat-${ci + 1}`,
-      character: { id: c.id, name: c.name, image: c.image },
+      character_id: c.id,
+      persona_id: p.id,
+      character: {
+        id: c.id,
+        name: c.name,
+        image: c.image,
+        content_rating: c.content_rating,
+        visibility: c.visibility,
+        chat_count: c.chat_count,
+      },
       persona: { id: p.id, name: p.name, avatar: p.avatar },
-      title: null,
       mode: c.content_rating,
-      settings: { images_enabled: true, response_length: "adaptive" },
+      response_length: "adaptive",
       pinned: false,
       archived: false,
       last_message_at: new Date(now - ago).toISOString(),

@@ -1,7 +1,6 @@
-// Mock chats: turns, swipe variants, per-chat settings, canned replies.
+// Mock chats: turns, swipe variants, per-chat response length, canned replies.
 import { ApiError } from "@/core/api/errors";
 import type { Chat } from "@/features/chats/domain/types";
-import { DEFAULT_CHAT_SETTINGS } from "@/features/chats/domain/types";
 import type { Message, Speaker, Turn, TurnVariant, UserLineInput } from "@/features/chats/domain/turns";
 import type { CharacterDetail } from "@/features/characters/domain/types";
 import { db } from "./db";
@@ -23,7 +22,6 @@ export const turnsOf = (chatId: string) => {
 };
 export const findChat = (chatId: string) => db.chats.find((c) => c.id === chatId);
 export const characterOf = (chat: Chat) => db.characters.find((c) => c.id === chat.character.id) as CharacterDetail;
-export const settingsOf = (chat: Chat) => chat.settings ?? DEFAULT_CHAT_SETTINGS;
 
 function message(speaker: Speaker, author: "user" | "ai", text: string, position: number): Message {
   return { id: id(), speaker, author, text, visibility: "public", position, created_at: now() };
@@ -57,7 +55,7 @@ export function createGreeting(chat: Chat): Turn {
 /** Seeded history so the demo chats open with something in them. */
 export function seedHistory(chat: Chat, exchanges: [user: string, ai: string][]) {
   const ch = characterOf(chat);
-  const me: Speaker = { type: "persona", name: chat.persona.name };
+  const me: Speaker = { type: "persona", name: chat.persona?.name ?? "Persona" };
   createGreeting(chat);
   for (const [u, a] of exchanges) {
     storeTurn(chat.id, "user", [message(me, "user", u, 1)]);
@@ -80,7 +78,7 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 function reply(chat: Chat, userText: string, avoidMemberId?: string | null): { speaker: Speaker; text: string }[] {
   const ch = characterOf(chat);
-  const len = settingsOf(chat).response_length;
+  const len = chat.response_length ?? "adaptive";
   const sentences = len === "short" ? 1 : len === "long" ? 5 : userText.length < 40 ? 1 : userText.length < 140 ? 3 : 5;
   const make = () => `${pick(ACTIONS)} "${Array.from({ length: sentences }, () => pick(SENTENCES)).join(" ")}"`;
   const pool = ch.members.filter((m) => m.id !== avoidMemberId);
@@ -151,7 +149,7 @@ export async function mockStream(path: string, body: { lines?: UserLineInput[]; 
     let userText = "";
     let avoid: string | null | undefined;
     if (lines.length) {
-      const msgs = lines.map((l, i) => message(l.speaker ?? { type: "persona", name: chat.persona.name }, "user", l.text, i + 1));
+      const msgs = lines.map((l, i) => message(l.speaker ?? { type: "persona", name: chat.persona?.name ?? "Persona" }, "user", l.text, i + 1));
       userText = lines.map((l) => l.text).join(" ");
       avoid = lines[lines.length - 1].speaker?.member_id; // the character the user is writing as does not answer themselves
       const t = storeTurn(chat.id, "user", msgs);
@@ -183,14 +181,15 @@ export function handleChat(method: string, path: string, q: Record<string, any>,
     if (!chat) throw notFound();
     if (method === "GET") {
       if (chat.mode === "mature" && !matureOn) throw new ApiError(403, "mature_mode_disabled", "Mature mode is off.");
-      return hit(clone({ ...chat, settings: settingsOf(chat) }));
+      return hit(clone(chat));
     }
     if (method === "PATCH") {
-      if (typeof body.title === "string") chat.title = body.title;
       if (typeof body.pinned === "boolean") chat.pinned = body.pinned;
       if (typeof body.archived === "boolean") chat.archived = body.archived;
-      if (body.settings) chat.settings = { ...settingsOf(chat), ...body.settings };
-      return hit(clone({ ...chat, settings: settingsOf(chat) }));
+      if (body.response_length === "short" || body.response_length === "long" || body.response_length === "adaptive") {
+        chat.response_length = body.response_length;
+      }
+      return hit(clone(chat));
     }
     if (method === "DELETE") {
       db.chats = db.chats.filter((c) => c.id !== chat.id);
