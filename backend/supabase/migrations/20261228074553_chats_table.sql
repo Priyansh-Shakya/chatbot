@@ -21,3 +21,4 @@ CREATE TABLE IF NOT EXISTS chats(
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat ON chats(user_id , last_message_at DESC);
+

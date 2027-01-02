@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Sparkles } from "lucide-react";
 import { Avatar } from "@/core/ui/misc";
 import { cn } from "@/core/utils/cn";
 import type { AssetRef } from "@/core/api/types";
@@ -9,19 +9,30 @@ import type { LiveLine, Speaker, Turn } from "../../domain/turns";
 import type { CastMember } from "./cast";
 
 /** *actions* in italics, the rest as normal text. */
-function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\*[^*\n]+\*)/g);
+function RichText({ text, mine }: { text: string; mine: boolean }) {
+  const segments = text.split(/("[^"]*")/g);
   return (
     <>
-      {parts.map((p, i) =>
-        p.startsWith("*") && p.endsWith("*") && p.length > 2 ? (
-          <em key={i} className="text-muted">
-            {p.slice(1, -1)}
-          </em>
-        ) : (
-          <span key={i}>{p}</span>
-        ),
-      )}
+      {segments.map((segment, segmentIndex) => {
+        const quoted = segment.startsWith('"') && segment.endsWith('"') && segment.length >= 2;
+        const parts = segment.split(/(\*[^*\n]+\*)/g);
+        return (
+          <span
+            key={segmentIndex}
+            className={quoted ? `quoted-dialogue${mine ? " quoted-dialogue-user" : ""}` : undefined}
+          >
+            {parts.map((part, partIndex) =>
+              part.startsWith("*") && part.endsWith("*") && part.length > 2 ? (
+                <em key={partIndex} className={mine ? "text-[#183657] opacity-100" : "text-muted"}>
+                  {part.slice(1, -1)}
+                </em>
+              ) : (
+                <span key={partIndex}>{part}</span>
+              ),
+            )}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -32,6 +43,7 @@ interface Ctx {
   persona: { name: string; avatar?: AssetRef | null };
   characterName: string;
   characterImage?: AssetRef | null;
+  scenario?: string;
 }
 
 function who(s: Speaker, mine: boolean, c: Ctx) {
@@ -103,6 +115,25 @@ export function MessageList({
       className="flex-1 overflow-y-auto px-3 py-4 md:px-6"
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        {turns.length === 0 && !live && (
+          <div className="grid min-h-[50vh] place-items-center py-8">
+            <section className="w-full max-w-lg rounded-3xl border border-line bg-gradient-to-br from-surface to-surface2 p-6 text-center shadow-lg sm:p-9">
+              <Avatar
+                src={ctx.characterImage?.url}
+                name={ctx.characterName}
+                size="lg"
+                className="mx-auto ring-4 ring-accent/10"
+              />
+              <p className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                <Sparkles size={14} /> A new story
+              </p>
+              <h2 className="mt-2 text-xl font-semibold">{ctx.characterName}</h2>
+              {ctx.scenario && <p className="mt-3 text-sm leading-relaxed text-muted">{ctx.scenario}</p>}
+              <p className="mt-6 text-sm font-medium">Send a message whenever you’re ready to begin.</p>
+            </section>
+          </div>
+        )}
+
         {hasOlder && (
           <button type="button" onClick={onLoadOlder} className="mx-auto text-xs text-muted hover:text-fg">
             Load earlier messages
@@ -124,7 +155,7 @@ export function MessageList({
                   return (
                     <Bubble key={m.id} mine={mine} name={w.name} avatar={w.avatar} showName={ctx.multi || m.speaker.type === "member" && mine}>
                       {m.visibility === "whisper" && <span className="mb-0.5 block text-[11px] uppercase tracking-wide opacity-70">whisper</span>}
-                      <RichText text={m.text} />
+                      <RichText text={m.text} mine={mine} />
                       {isLive && !m.text && <span className="animate-pulse">…</span>}
                     </Bubble>
                   );
@@ -158,7 +189,7 @@ export function MessageList({
             const w = who(l.speaker, false, ctx);
             return (
               <Bubble key={l.id} mine={false} name={w.name} avatar={w.avatar} showName={ctx.multi}>
-                <RichText text={l.text} />
+                <RichText text={l.text} mine={false} />
                 {!l.text && <span className="animate-pulse">…</span>}
               </Bubble>
             );

@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS characters (
     name VARCHAR(80) NOT NULL,
     tagline VARCHAR(200),
     scenario TEXT,
-    greeting TEXT,
+    greeting TEXT NOT NULL,
     example_dialogue TEXT,
     image_asset_id UUID,
     content_rating content_rating NOT NULL DEFAULT 'general',
@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS characters (
     chat_count INT DEFAULT 0,
     favorite_count INT DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT characters_greeting_not_blank CHECK (length(btrim(greeting)) > 0)
 );
 
 --. Character Cast members which share same character by id.
@@ -44,7 +45,6 @@ CREATE TABLE IF NOT EXISTS character_members (
     age INT NOT NULL,
     appearance TEXT,
     personality TEXT,
-    behavior TEXT,
     sort_order INT DEFAULT 0,
     present_at_start BOOLEAN DEFAULT true
 );

@@ -114,7 +114,14 @@ export function ChatView({ chatId }: { chatId: string }) {
           onLoadOlder={session.loadOlder}
           onRegenerate={session.regenerate}
           onSwipe={session.swipe}
-          ctx={{ cast, multi, persona, characterName: chat.character.name, characterImage: chat.character.image }}
+          ctx={{
+            cast,
+            multi,
+            persona,
+            characterName: chat.character.name,
+            characterImage: chat.character.image,
+            scenario: character.data?.scenario,
+          }}
         />
       )}
 

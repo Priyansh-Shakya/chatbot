@@ -32,7 +32,6 @@ export interface CharacterMember {
   appearance: string;
   /** Only returned to the creator. */
   personality?: string;
-  behavior?: string;
   sort_order: number;
   present_at_start: boolean;
 }
@@ -51,7 +50,6 @@ export interface MemberInput {
   age: number;
   appearance?: string;
   personality?: string;
-  behavior?: string;
   avatar_asset_id?: string | null;
   sort_order?: number;
   present_at_start?: boolean;

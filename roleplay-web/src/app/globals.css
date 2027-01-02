@@ -13,6 +13,7 @@
   --accent: #6ea8fe;
   --accent-fg: #0b1020;
   --danger: #f06a6a;
+  --chat-dialogue-tint: #aa5bf9;
 }
 
 [data-theme="ember"] {
@@ -70,6 +71,14 @@ body {
   background: var(--canvas);
   color: var(--fg);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.quoted-dialogue {
+  color: color-mix(in srgb, currentColor 70%, var(--chat-dialogue-tint) 30%);
+}
+
+.quoted-dialogue-user {
+  color: color-mix(in srgb, currentColor 0%, var(--chat-dialogue-tint) 100%);
 }
 
 .no-scrollbar {

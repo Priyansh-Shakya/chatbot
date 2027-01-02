@@ -85,7 +85,6 @@ function buildCharacters(): CharacterDetail[] {
         age: 22 + ((i + j * 5) % 14),
         appearance: "Sharp-eyed, dressed for the setting, with a detail you notice only on the second look.",
         personality: "Guarded at first, loyal once trust is earned.",
-        behavior: "Speaks in short, deliberate lines. Teases when comfortable.",
         sort_order: j,
         present_at_start: true,
       })),

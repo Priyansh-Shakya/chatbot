@@ -6,3 +6,4 @@ httpx
 python-jose
 email-validator
 boto3
+sse-starlette

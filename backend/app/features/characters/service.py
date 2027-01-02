@@ -89,7 +89,6 @@ class CharacterService:
                 "age": m["age"],
                 "appearance": m.get("appearance", ""),
                 "personality": m.get("personality"),
-                "behavior": m.get("behavior"),
                 "sort_order": m.get("sort_order", 0),
                 "present_at_start": m.get("present_at_start", True),
             }
@@ -206,8 +205,8 @@ class CharacterService:
         for m in data.members:
             await self.db.execute(
                 """
-                INSERT INTO character_members (id, character_id, name, avatar_asset_id, age, appearance, personality, behavior, sort_order, present_at_start)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                INSERT INTO character_members (id, character_id, name, avatar_asset_id, age, appearance, personality, sort_order, present_at_start)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                 """,
                 uuid.uuid4(),
                 char_id,
@@ -216,7 +215,6 @@ class CharacterService:
                 m.age,
                 m.appearance,
                 m.personality,
-                m.behavior,
                 m.sort_order,
                 m.present_at_start,
             )
@@ -295,8 +293,8 @@ class CharacterService:
         member_id = uuid.uuid4()
         await self.db.execute(
             """
-            INSERT INTO character_members (id, character_id, name, avatar_asset_id, age, appearance, personality, behavior, sort_order, present_at_start)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            INSERT INTO character_members (id, character_id, name, avatar_asset_id, age, appearance, personality, sort_order, present_at_start)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             """,
             member_id,
             character_id,
@@ -305,7 +303,6 @@ class CharacterService:
             member_in.age,
             member_in.appearance,
             member_in.personality,
-            member_in.behavior,
             member_in.sort_order,
             member_in.present_at_start,
         )
@@ -323,7 +320,6 @@ class CharacterService:
             age=m_row["age"],
             appearance=m_row.get("appearance", ""),
             personality=m_row.get("personality"),
-            behavior=m_row.get("behavior"),
             sort_order=m_row.get("sort_order", 0),
             present_at_start=m_row.get("present_at_start", True),
         )
@@ -359,7 +355,6 @@ class CharacterService:
             age=m_row["age"],
             appearance=m_row.get("appearance", ""),
             personality=m_row.get("personality"),
-            behavior=m_row.get("behavior"),
             sort_order=m_row.get("sort_order", 0),
             present_at_start=m_row.get("present_at_start", True),
         )

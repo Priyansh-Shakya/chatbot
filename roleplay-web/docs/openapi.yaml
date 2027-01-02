@@ -877,7 +877,6 @@ components:
         age: {type: integer, minimum: 18}
         appearance: {type: string}
         personality: {type: string}
-        behavior: {type: string}
         sort_order: {type: integer}
         present_at_start: {type: boolean}
     CharacterMemberInput:
@@ -886,7 +885,6 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 60}
         personality: {type: string, maxLength: 4000}
-        behavior: {type: string, maxLength: 4000}
         appearance: {type: string, maxLength: 4000}
         age: {type: integer, minimum: 18}
         avatar_asset_id:
@@ -899,7 +897,6 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 60}
         personality: {type: string, maxLength: 4000}
-        behavior: {type: string, maxLength: 4000}
         appearance: {type: string, maxLength: 4000}
         age: {type: integer, minimum: 18}
         avatar_asset_id:
@@ -925,7 +922,7 @@ components:
         name: {type: string, minLength: 1, maxLength: 80}
         tagline: {type: string, maxLength: 200}
         scenario: {type: string, maxLength: 8000}
-        greeting: {type: string, maxLength: 4000}
+        greeting: {type: string, minLength: 1, maxLength: 4000}
         example_dialogue: {type: string, maxLength: 8000}
         image_asset_id:
           oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]
@@ -940,7 +937,7 @@ components:
         name: {type: string, minLength: 1, maxLength: 80}
         tagline: {type: string, maxLength: 200}
         scenario: {type: string, maxLength: 8000}
-        greeting: {type: string, maxLength: 4000}
+        greeting: {type: string, minLength: 1, maxLength: 4000}
         example_dialogue: {type: string, maxLength: 8000}
         image_asset_id:
           oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]

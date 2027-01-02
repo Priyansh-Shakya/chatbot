@@ -26,14 +26,14 @@ function toSummary(c: CharacterDetail): CharacterSummary {
   return summary;
 }
 
-/** What the current viewer may see: only the owner gets personality, behavior and example dialogue. */
+/** What the current viewer may see: only the owner gets personality and example dialogue. */
 function viewOf(c: CharacterDetail): CharacterDetail {
   const owner = c.creator.id === ME_ID;
   const v = clone(c);
   v.is_owner = owner;
   if (!owner) {
     delete v.example_dialogue;
-    v.members = v.members.map(({ personality, behavior, ...m }) => m);
+    v.members = v.members.map(({ personality, ...m }) => m);
   }
   return v;
 }
@@ -104,6 +104,7 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
   if (method === "POST" && path === "/characters") {
     if (!body.members?.length) throw invalid("A character needs at least one member.");
     if (body.members.some((x: any) => !(Number(x.age) >= 18))) throw invalid("Every member must be 18 or older.");
+    if (typeof body.greeting !== "string" || !body.greeting.trim()) throw invalid("Opening message is required.");
     if (body.content_rating === "mature" && !matureOn()) throw new ApiError(403, "mature_mode_disabled", "Turn on mature mode first.");
     const now = new Date().toISOString();
     const id = uid();
@@ -122,7 +123,7 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
       is_favorite: false,
       created_at: now,
       scenario: body.scenario,
-      greeting: body.greeting,
+      greeting: body.greeting.trim(),
       example_dialogue: body.example_dialogue,
       members: body.members.map((x: any, i: number) => ({
         id: `${id}-m${i}`,
@@ -131,7 +132,6 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
         age: x.age,
         appearance: x.appearance ?? "",
         personality: x.personality,
-        behavior: x.behavior,
         sort_order: x.sort_order ?? i,
         present_at_start: x.present_at_start ?? true,
       })),
@@ -205,6 +205,7 @@ function handle(method: string, path: string, q: Record<string, any>, body: any)
     const ch = db.characters.find((c) => c.id === body.character_id);
     const p = db.personas.find((x) => x.id === body.persona_id);
     if (!ch || !p) throw notFound();
+    if (!ch.greeting.trim()) throw new ApiError(409, "missing_greeting", "Character has no opening message.");
     if ((body.mode === "mature" || ch.content_rating === "mature") && !matureOn()) {
       throw new ApiError(403, "mature_mode_disabled", "Mature mode is off.");
     }

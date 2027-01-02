@@ -21,7 +21,6 @@ interface MemberDraft {
   age: string;
   appearance: string;
   personality: string;
-  behavior: string;
   present_at_start: boolean;
   avatar: UploadedImage | null;
 }
@@ -47,7 +46,6 @@ const newMember = (): MemberDraft => ({
   age: "18",
   appearance: "",
   personality: "",
-  behavior: "",
   present_at_start: true,
   avatar: null,
 });
@@ -109,7 +107,6 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
         age: String(m.age),
         appearance: m.appearance ?? "",
         personality: m.personality ?? "",
-        behavior: m.behavior ?? "",
         present_at_start: m.present_at_start,
         avatar: m.avatar ? { id: m.avatar.id, url: m.avatar.url } : null,
       })),
@@ -142,7 +139,7 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
       name: f.name.trim(),
       tagline: f.tagline.trim(),
       scenario: f.scenario,
-      greeting: f.greeting,
+      greeting: f.greeting.trim(),
       example_dialogue: f.example_dialogue || undefined,
       image_asset_id: f.image?.id ?? null,
       content_rating: f.content_rating,
@@ -153,7 +150,6 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
         age: Number(m.age),
         appearance: m.appearance,
         personality: m.personality,
-        behavior: m.behavior,
         avatar_asset_id: m.avatar?.id ?? null,
         sort_order: i,
         present_at_start: m.present_at_start,
@@ -188,7 +184,6 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
             age: Number(member.age),
             appearance: member.appearance,
             personality: member.personality,
-            behavior: member.behavior,
             avatar_asset_id: member.avatar?.id ?? null,
             sort_order: i,
             present_at_start: member.present_at_start,
@@ -246,7 +241,14 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
           <Textarea rows={5} value={f.scenario} onChange={(e) => set({ scenario: e.target.value })} maxLength={8000} required />
         </Field>
         <Field label="Opening message" hint="The first thing the character says in a new chat.">
-          <Textarea rows={4} value={f.greeting} onChange={(e) => set({ greeting: e.target.value })} maxLength={4000} required />
+          <Textarea
+            rows={4}
+            value={f.greeting}
+            onChange={(e) => set({ greeting: e.target.value })}
+            minLength={1}
+            maxLength={4000}
+            required
+          />
         </Field>
         <Field label="Example dialogue (optional)" hint="A few lines in the voice you want. Models copy examples well.">
           <Textarea rows={5} value={f.example_dialogue} onChange={(e) => set({ example_dialogue: e.target.value })} maxLength={8000} />
@@ -276,7 +278,7 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-semibold">Cast</h2>
-            <p className="text-sm text-muted">Each person gets their own personality and behavior, so details don't blur together.</p>
+            <p className="text-sm text-muted">Each person gets their own personality, so details don't blur together.</p>
           </div>
           {f.members.length < MAX_MEMBERS && (
             <Button variant="secondary" size="sm" onClick={() => set({ members: [...f.members, newMember()] })}>
@@ -310,9 +312,6 @@ export function CharacterEditor({ characterId }: { characterId?: string }) {
             </Field>
             <Field label="Personality">
               <Textarea value={m.personality} onChange={(e) => setMember(i, { personality: e.target.value })} maxLength={4000} />
-            </Field>
-            <Field label="Behavior" hint="How they speak and act.">
-              <Textarea value={m.behavior} onChange={(e) => setMember(i, { behavior: e.target.value })} maxLength={4000} />
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <input
